@@ -25,7 +25,13 @@ function inner(b,site,page){
     case 'line':return '<hr>';
     case 'progress':return esc(text)+' <b>'+(b.value||0)+' %</b><progress max="100" value="'+(b.value||0)+'"></progress>';
     case 'count':return esc(text)+' <strong data-count="'+esc(b.date)+'"></strong>';
-    case 'form':return '<form class="form"><h3>'+esc(text)+'</h3><label>Nom<input name="name" required maxlength="120"></label><label>E-mail<input type="email" name="email" required maxlength="254"></label><label>Objet<input name="subject" required maxlength="180"></label><label>Message<textarea name="message" minlength="5" maxlength="5000" required></textarea></label><button class="pb-cta">'+esc(b.label||'Envoyer')+'</button><output role="status"></output></form>';
+    case 'form':{
+      const extra=(b.questions||'').split('\n').filter(Boolean).map((line,i)=>{
+        const [label,type]=line.split('|');
+        return '<label>'+esc(label)+'<input type="'+esc(type)+'" maxlength="120" name="extra'+i+'"></label>';
+      }).join('');
+      return '<form class="form"><h3>'+esc(text)+'</h3><label>Nom<input name="name" required maxlength="120"></label><label>E-mail<input type="email" name="email" required maxlength="254"></label><label>Objet<input name="subject" required maxlength="180"></label>'+extra+'<label>Message<textarea name="message" minlength="5" maxlength="5000" required></textarea></label><button class="pb-cta">'+esc(b.label||'Envoyer')+'</button><output role="status"></output></form>';
+    }
   }
   if(Object.hasOwn(dynamic,b.type)){
     const route=dynamic[b.type];
@@ -54,7 +60,13 @@ export function mount(root,page,site,api,{editing=false,native}={}){
       const form=el.querySelector('form');
       form.onsubmit=async e=>{
         e.preventDefault();form.querySelector('button').disabled=true;
-        try{await api('/api/contact',{method:'POST',body:Object.fromEntries(new FormData(form))});form.reset();form.querySelector('output').textContent='Message envoyé.'}
+        try{
+          const data=Object.fromEntries(new FormData(form));
+          const rows=(b.questions||'').split('\n').filter(Boolean);
+          const answers=rows.map((row,i)=>data['extra'+i]?row.split('|')[0]+' — '+data['extra'+i]:'').filter(Boolean);
+          data.message=[data.message,...answers,'Page — '+page.title].join('\n');
+          if(data.message.length>5000)throw Error('Le message et les réponses dépassent 5 000 caractères.');
+          await api('/api/contact',{method:'POST',body:data});form.reset();form.querySelector('output').textContent='Message envoyé.'}
         catch(err){form.querySelector('output').textContent=err.message}
         finally{form.querySelector('button').disabled=false}
       };
@@ -75,6 +87,7 @@ export function mount(root,page,site,api,{editing=false,native}={}){
       for(const k of Object.keys(sizes)){
         const v=b[k];
         if(v==null)continue;
+        if(k==='duration'||k==='delay'){s[k==='duration'?'animationDuration':'animationDelay']=v+'ms';continue}
         if(k==='columns'){s.setProperty('--cols',v);continue}
         const prop={size:'fontSize',weight:'fontWeight',height:'minHeight',border:'borderWidth',radius:'borderRadius',margin:'marginBlock'}[k]||k;
         s[prop]=v+(k==='weight'?'':k==='width'?'%':'px');

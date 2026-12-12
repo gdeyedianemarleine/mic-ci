@@ -20,3 +20,23 @@ test('Studio refuse les imports dangereux, invalides ou trop profonds',()=>{
     Array(151).fill({type:'text'})
   ])assert.throws(()=>normalizeLayout(layout));
 });
+
+import {localPlan,generatePlan} from '../studio-agent.js';
+
+test('Assistant local • composition française, animation, formulaire et collections',()=>{
+  const plan=localPlan('Une page « Bienvenue » sur nos écoles, FAQ et formulaire d’inscription animé en fondu 1,5 s','Accueil');
+  assert.deepEqual(plan.map(b=>b.type),['group','schools','faq','form']);
+  assert.equal(plan[0].children[0].text,'Bienvenue');
+  assert.equal(plan[0].motion,'fade');
+  assert.equal(plan[0].duration,1500);
+  assert.match(plan.at(-1).questions,/Téléphone/);
+  assert.deepEqual(localPlan('formulaire de contact','Test').map(b=>b.type),['form']);
+  assert.deepEqual(localPlan('annuaire des églises','Test').map(b=>b.type),['group','churches']);
+  assert.throws(()=>normalizeLayout([{type:'form',questions:'Photo|file'}]));
+  assert.throws(()=>normalizeLayout([{type:'text',duration:5001}]));
+});
+test('Les données générées passent par le schéma Studio',async()=>{
+  const plan=await generatePlan('une galerie avec zoom','Test',false);
+  assert.deepEqual(plan,normalizeLayout(plan));
+  assert.equal(plan.at(-1).motion,'zoom');
+});

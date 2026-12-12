@@ -1,3 +1,4 @@
+import {generatePlan} from './studio-agent.js';
 import places from './public/assets/cities-ci.json' with {type:'json'};
 import {locate} from './public/locations.js';
 import { normalizeLayout } from './public/layout.js';
@@ -157,12 +158,12 @@ export function createApplication({directory,store,onPhoto}) {
       )
     UNION ALL
     SELECT 1 FROM content, json_tree(content.payload,'$.layout') AS element
-    WHERE content.kind='pages' AND json_extract(content.payload,'$.status')='published'
+    WHERE content.kind IN ('pages','schools','churches','actions','galleries') AND json_extract(content.payload,'$.status')='published'
       AND element.key='images' AND EXISTS (SELECT 1 FROM json_each(element.value) WHERE value=:url)
     UNION ALL
     SELECT 1 FROM settings
     WHERE key='site' AND (json_extract(value,'$.facebook')=:url OR json_extract(value,'$.youtube')=:url
-      OR json_extract(value,'$.presidentPhoto')=:url
+      OR json_extract(value,'$.presidentPhoto')=:url OR json_extract(value,'$.heroPhoto')=:url
       OR instr(json_extract(value,'$.leaders'),:url)>0)
     LIMIT 1
   `);
@@ -255,8 +256,20 @@ export function createApplication({directory,store,onPhoto}) {
   });
 
   app.use('/api/admin',requireUser,admin);
+  app.post('/api/admin/compose',async(req,res)=>{
+    const prompt=plain(req.body?.prompt,2000);
+    if(!prompt)return fail(res,400,'Décrivez votre projet.');
+    const remote=req.body?.remote===true;
+    if(remote&&throttled(req,'assistant',10,60000))return fail(res,429,'Réessayez dans une minute.');
+    try{
+      const blocks=await generatePlan(prompt,plain(req.body.title),remote);
+      res.json({blocks});
+    } catch(error){
+      return fail(res,422,/^(La clé|OpenAI|Composition invalide)/.test(error.message)?error.message:'Composition indisponible. Précisez la demande ou choisissez le mode local.');
+    }
+  });
   app.get('/api/admin',(_req,res) => {
-    res.json({settings:settings(),photoLimit,fields,fixedPages,...Object.fromEntries(Object.keys(fields).map(kind=>[kind,list(kind)])),
+    res.json({aiEnabled:Boolean(process.env.OPENAI_API_KEY),settings:settings(),photoLimit,fields,fixedPages,...Object.fromEntries(Object.keys(fields).map(kind=>[kind,list(kind)])),
       users:db.prepare('SELECT id,name,email,role FROM users ORDER BY id').all(),
       messages:db.prepare('SELECT * FROM messages ORDER BY id DESC').all(),
       media:[
@@ -276,8 +289,8 @@ export function createApplication({directory,store,onPhoto}) {
     const next=settings();
     for (const key of Object.keys(defaultSettings)) {
       if (!Object.hasOwn(req.body || {},key)) continue;
-      next[key]=key==='presidentPhoto'?imageUrl(req.body[key]):['facebook','youtube'].includes(key) ? safeUrl(req.body[key]) : plain(req.body[key],['presidentText','faculty','faith','leaders'].includes(key)?20000:1000);
-      if(key==='presidentPhoto' && plain(req.body[key]) && !next[key])return fail(res,400,'Portrait invalide ou introuvable.');
+      next[key]=['presidentPhoto','heroPhoto'].includes(key)?imageUrl(req.body[key]):['facebook','youtube'].includes(key) ? safeUrl(req.body[key]) : plain(req.body[key],['presidentText','faculty','faith','leaders'].includes(key)?20000:1000);
+      if(['presidentPhoto','heroPhoto'].includes(key) && plain(req.body[key]) && !next[key])return fail(res,400,'Image invalide ou introuvable.');
     }
     if (!next.name || !next.shortName) return fail(res,400,'Le nom et le sigle de la mission sont requis.');
     if (next.email && !isEmail(next.email)) return fail(res,400,'L’adresse e-mail est invalide.');
@@ -350,7 +363,7 @@ export function createApplication({directory,store,onPhoto}) {
     });
     if (problem) return fail(res,409,problem);
     const saved=db.prepare('SELECT * FROM content WHERE kind=? AND slug=?').get(kind,entry.slug);
-    res.status(previous?200:201).json(kind==='pages'?{ok:true,page:unpack(saved)}:{ok:true});
+    res.status(previous?200:201).json({ok:true,page:unpack(saved)});
   }
   function normalizeContent(kind,body,previous) {
     const entry={};
@@ -378,7 +391,7 @@ export function createApplication({directory,store,onPhoto}) {
       return {error:'Saisissez un lien Google Maps HTTPS valide.'};
     if(kind==='churches'&&(entry.latitude||entry.longitude)&&!locate(entry,places))return {error:'Saisissez une latitude et une longitude valides en Côte d’Ivoire.'};
     if(kind==='galleries' && body.video && !entry.video.startsWith('https://'))return {error:'Utilisez un lien vidéo HTTPS.'};
-    if (kind==='pages') {
+    if (isCollection(kind)) {
       const layout=body.layout===undefined && previous ? JSON.parse(previous.payload).layout : body.layout;
       if (layout!=null) {
         try {entry.layout=normalizeLayout(layout,imageUrl);}
@@ -398,14 +411,16 @@ export function createApplication({directory,store,onPhoto}) {
     res.set('Cache-Control','no-store').json(row?{token:row.token,page:{...JSON.parse(row.payload),id:row.page_id,version:row.version}}:{});
   });
   app.put('/api/admin/studio/:id',(req,res)=>{
-    const previous=findContent.get('pages',req.params.id);
+    const kind=req.query.kind||'pages';
+    if(!isCollection(kind))return fail(res,400,'Type de contenu invalide.');
+    const previous=findContent.get(kind,req.params.id);
     if(!previous)return fail(res,404,'Page introuvable.');
     const body=req.body||{};
-    const {entry,error}=normalizeContent('pages',body,previous);
+    const {entry,error}=normalizeContent(kind,body,previous);
     if(error)return fail(res,400,error);
     const token=randomBytes(16).toString('hex');
     const saved=transaction(()=>{
-      const latest=findContent.get('pages',previous.id);
+      const latest=findContent.get(kind,previous.id);
       const draft=draftByAuthor.get(previous.id,req.user.id);
       if(latest?.version!==body.version||(draft?.token??null)!==(body.draftToken??null))return false;
       db.prepare('INSERT OR REPLACE INTO studio_drafts(page_id,author,version,payload,token) VALUES (?,?,?,?,?)')
@@ -424,7 +439,7 @@ export function createApplication({directory,store,onPhoto}) {
     const body=req.body || {};
     const {entry,error}=normalizeContent(kind,body,previous);
     if (error) return fail(res,400,error);
-    if(kind==='pages'&&previous&&body.draftToken){
+    if(previous&&body.draftToken){
       if(draftByAuthor.get(previous.id,req.user.id)?.token!==body.draftToken)return fail(res,409,'Votre copie a changé. Rechargez la page.');
       storeContent(res,kind,entry,previous,body.version);
       if(res.statusCode===200)db.prepare('DELETE FROM studio_drafts WHERE page_id=? AND author=? AND token=?').run(previous.id,req.user.id,body.draftToken);

@@ -17,7 +17,7 @@
 .studio>aside small{font-size:12px;color:#52635d}
 .studio>aside label{display:grid;gap:5px;font-size:12px;font-weight:600}
 .studio>aside label:has(input[type=checkbox]){display:flex;justify-content:space-between}
-.studio>aside :is(select,input:not([type=checkbox]),textarea){font:400 13px/1.5 Inter;width:100%;min-width:0;border:1px solid #d6dfdb;border-radius:7px;padding:8px;background:#fbfcfb;color:#18352d}
+.studio>aside :is(select,input:not([type=checkbox]),textarea){font:500 14px/1.5 var(--b);width:100%;min-width:0;border:1px solid #d6dfdb;border-radius:7px;padding:8px;background:#fbfcfb;color:#18352d}
 .studio>aside textarea{resize:vertical}
 .studio>aside input[type=color]{height:36px}
 .studio .color label{flex:1;grid-template-columns:1fr 1fr;align-items:center}
@@ -60,3 +60,20 @@
 .studio>footer{padding:4px 8px}
 .studio>footer span{display:none}
 .studio output{max-width:100%}}
+.studio,.studio-tool{font-family:var(--b)}
+.studio header a,.studio h3,.studio-tool h2{font-family:var(--h)}
+.studio header [data-act=assistant]{background:#ffcb70;color:#103b37}
+.studio-fields .media-actions{display:grid;gap:4px}
+.studio-fields .media-preview{grid-template-columns:repeat(3,1fr)}
+.studio-fields .media-field{min-width:0}
+.studio-fields textarea,.studio-fields input{max-width:100%}
+.studio-tool{width:min(720px,95vw);max-height:90dvh;border:0;border-radius:24px;padding:24px;color:#12362d}
+.studio-tool::backdrop{background:#041d1ec2}
+.studio-tool header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.studio-tool form,.studio-tool label{display:grid;gap:12px;margin-block:12px;font-weight:700}
+.studio-tool summary{cursor:pointer;background:#eaf2ee;border-radius:12px;padding:12px}
+.studio-tool :is(textarea,select){display:block;width:100%;border:1px solid #a0b8b4;border-radius:12px;padding:12px}
+.studio-tool button{border:none;border-radius:18px;padding:12px;background:#103b37;color:white;font-weight:800}
+.studio-tool p,.studio-tool output{font-size:15px;font-weight:500}
+.studio-tool button.apply{position:sticky;bottom:0;width:100%;background:#ffcb70;color:#103b37}
+.studio .studio-fields .upload-button{position:relative;overflow:hidden;display:flex}

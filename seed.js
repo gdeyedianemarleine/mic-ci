@@ -13,6 +13,18 @@ export const fixedPages = ['accueil','mission','eglises','actions','galerie','co
 const p = (slug,title,eyebrow,intro,body='',navigation=false) => ({slug,title,eyebrow,intro,body,navigation,status:'published'});
 const a = (slug,title,category,intro,body,cover='',featured=false) => ({slug,title,category,intro,body,cover,featured,status:'published'});
 export const defaultSettings = {
+  heroPhoto:'',
+  missionHeading:"Notre mission et nos engagements",
+  pillarChurch:"Rassembler les églises",
+  pillarChurchText:"Un réseau de communautés à travers la Côte d’Ivoire.",
+  pillarEducation:"Former et transmettre",
+  pillarEducationText:"Du primaire à l’université, avec une école de théologie.",
+  pillarHelp:"Servir les communautés",
+  pillarHelpText:"Des actions de solidarité, de santé et d’accompagnement.",
+  schoolHeading:"Éducation et formation théologique",
+  galleryHeading:"La mission en images",
+  contactHeading:"Écrivez-nous",
+
   presidentName:'',presidentTitle:'',presidentPhoto:'',presidentText:'',faculty:'',faith:'',leaders:'',motto:'',
   name:'Mission Ivoiro-Coréenne', shortName:'MIC-CI', country:'Côte d’Ivoire',
   heroTitle:'Une foi qui rassemble.', heroAccent:'Une mission qui transforme.',

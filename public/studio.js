@@ -26,19 +26,24 @@ const models={
   'Projet solidaire':()=>[hero(),block('group',{children:[block('gallery'),block('progress'),block('actions',{filter:'Solidarité'}),block('form')]})],
   'Événement':()=>[hero(),block('group',{children:[block('count',{size:24}),block('image'),block('faq'),block('form')]})]
 };
-const names={size:'Taille du texte',weight:'Graisse',padding:'Marge interne',margin:'Marge verticale',height:'Hauteur min.',width:'Largeur (%)',radius:'Arrondi',gap:'Espacement',columns:'Colonnes',border:'Bordure',align:'Alignement',font:'Police',motion:'Animation',shadow:'Ombre',level:'Balise',fit:'Cadrage',flow:'Disposition'};
-const translations={left:'Gauche',center:'Centre',right:'Droite',justify:'Justifié',fade:'Fondu',rise:'Montée',zoom:'Zoom',soft:'Douce',deep:'Forte',cover:'Remplir',contain:'Ajuster',grid:'Grille',flex:'Flexible'};
+const names={duration:'Durée (ms)',delay:'Délai (ms)',size:'Taille du texte',weight:'Graisse',padding:'Marge interne',margin:'Marge verticale',height:'Hauteur min.',width:'Largeur (%)',radius:'Arrondi',gap:'Espacement',columns:'Colonnes',border:'Bordure',align:'Alignement',font:'Police',motion:'Animation',shadow:'Ombre',level:'Balise',fit:'Cadrage',flow:'Disposition'};
+const translations={left:'Gauche',center:'Centre',right:'Droite',justify:'Justifié',fade:'Fondu',rise:'Montée',zoom:'Zoom',slide:'Glissement',soft:'Douce',deep:'Forte',cover:'Remplir',contain:'Ajuster',grid:'Grille',flex:'Flexible'};
 const clone=structuredClone;
-export async function studio({app,site,adminData,api,icon,user,id,pagePath}){
+export async function studio({app,site,adminData,api,icon,user,id,kind,contentLink,renderEditorInput,bindMedia,settingGroups}){
   const css=document.createElement('link');css.rel='stylesheet';css.href='/studio.css';document.head.append(css);
-  const original=id?adminData.pages.find(p=>p.id===Number(id)):{title:'Nouvelle page',status:'draft',intro:'Découvrez la vie de la mission.',layout:[hero()]};
+  if(!['pages','actions','schools','churches','galleries'].includes(kind))throw Error('Rubrique inconnue.');
+  const config=adminData.fields[kind];
+  const original=id?adminData[kind].find(p=>p.id===Number(id)):{
+    title:kind==='pages'?'Nouvelle page':'Nouvelle fiche',status:'draft',
+    ...(kind==='pages'?{intro:'Découvrez la vie de la mission.',layout:[hero()]}:{images:[],category:site.categories[0],type:'Primaire'})
+  };
   if(!original)throw Error('Page introuvable.');
   let page=clone(original);
   if(!page.layout?.length)page.layout=[block('native')];
   let selected='0',device='desktop',tab='blocks',panel='content',drag,clipboard,dirty=false,saving=false;
   const undo=[],redo=[];
-  const locked=id&&adminData.fixedPages.includes(original.slug);
-  const key='mic-studio-'+user.id+'-'+(id||'new');
+
+  const key='mic-studio-'+user.id+'-'+kind+'-'+(id||'new');
   const libraryKey='mic-models-'+user.id;
   const library=JSON.parse(localStorage.getItem(libraryKey)||'[]');
   const draft=id?await api('/api/admin/studio/'+id):{};
@@ -58,17 +63,17 @@ export async function studio({app,site,adminData,api,icon,user,id,pagePath}){
   }
   const btn=(action,label,symbol='',compact=false)=>'<button type="button" data-act="'+action+'" title="'+esc(label)+'" aria-label="'+esc(label)+'">'+icon(symbol)+(compact?'':esc(label))+'</button>';
   app.innerHTML=`<div class="studio">
-  <header><a href="/admin/pages" title="Retour aux pages">${icon('arrow-left')} <b>MIC·CI</b> Studio</a>
+  <header><a href="/admin/${kind}" title="Retour à la liste">${icon('arrow-left')} <b>MIC·CI</b> Studio</a>
     <div>${btn('undo','Annuler','undo-2',true)}${btn('redo','Rétablir','redo-2',true)}</div>
     <div>${btn('desktop','Ordinateur','monitor',true)}${btn('tablet','Tablette','tablet',true)}${btn('mobile','Téléphone','smartphone',true)}</div>
-    <div>${btn('preview','Aperçu','eye')}${btn('draft',original.status==='published'?'Copie privée':'Brouillon')}${btn('publish',original.status==='published'?'Mettre à jour':'Publier','check')}</div>
+    <div>${btn('assistant','Assistant IA')}${btn('preview','Aperçu','eye')}${btn('draft',original.status==='published'?'Copie privée':'Brouillon')}${btn('publish',original.status==='published'?'Mettre à jour':'Publier','check')}</div>
   </header>
   <aside class="library"><nav>${btn('blocks','Blocs')}${btn('models','Modèles')}${btn('layers','Plan')}</nav><section></section></aside>
   <section class="workbench"><div class="paper"><div id="canvas"></div><button class="append" data-act="append">${icon('plus')} Ajouter une section</button></div></section>
   <aside class="inspector"><nav>${btn('content','Bloc')}${btn('style','Style')}${btn('page','Page')}</nav><section></section></aside>
   <footer><span></span><output role="status"></output></footer></div>`;
   const $=s=>app.querySelector(s),canvas=$('#canvas'),paper=$('.paper'),left=$('.library section'),right=$('.inspector section');
-  const notify=msg=>$('output').textContent=msg;
+  const notify=msg=>$('footer output').textContent=msg;
   const parts=p=>p===''?[]:p.split('.').map(Number);
   const parent=p=>parts(p).slice(0,-1).join('.');
   const index=p=>parts(p).at(-1);
@@ -119,7 +124,14 @@ export async function studio({app,site,adminData,api,icon,user,id,pagePath}){
       return '<label>'+esc(label)+control.replace(/^<(\w+)/,'<$1 data-key="'+k+'"')+'</label>';
     }
     if(panel==='page'){
-      right.innerHTML='<h3>Réglages de page</h3>'+field('title','Titre')+field('slug','Adresse','text',locked?'disabled':'')+field('intro','Introduction','area')+field('navigation','Menu principal','checkbox')+field('order','Position du menu','number')+'<h3>Référencement</h3>'+field('metaTitle','Titre SEO')+field('metaDescription','Description','area')+btn('duplicatePage','Dupliquer en brouillon','copy')+(id?'<a href="/admin/pages?edit='+Number(id)+'">Éditeur classique et révisions ↗</a>':'')+(page.status==='published'?'<a target="_blank" rel="noopener" href="'+esc(pagePath(original))+'">Voir la page publiée ↗</a>':'');
+      right.innerHTML='<h3>Informations</h3><form class="studio-fields">'+config.filter(([key])=>key!=='status').map(f=>renderEditorInput(f,page,kind)).join('')+'<p class="form-status" role="status"></p><button type="submit" hidden></button></form>'+
+        btn('duplicatePage','Dupliquer en brouillon','copy')+(id?'<a href="/admin/'+kind+'?edit='+Number(id)+'">Éditeur classique et révisions ↗</a>':'')+
+        (page.status==='published'?'<a target="_blank" rel="noopener" href="'+esc(contentLink(kind,original))+'">Voir en ligne ↗</a>':'')+
+        '<hr>'+btn('settings','Réglages du site');
+      const form=right.querySelector('form');
+      form.onsubmit=e=>e.preventDefault();
+      for(const input of form.querySelectorAll('[name]'))input.dataset.key=input.name;
+      bindMedia(form);
       return;
     }
     if(!b){right.innerHTML='<h3>Choisissez un bloc</h3>';return}
@@ -137,6 +149,7 @@ export async function studio({app,site,adminData,api,icon,user,id,pagePath}){
       if(['button','image','video','audio'].includes(t))h+=field('url',['video','audio'].includes(t)?'Fichier multimédia direct':'Lien ou #bloc-identifiant','url');
       if(['button','image'].includes(t))h+=field('blank','Nouvel onglet','checkbox');
       if(['quote','image','form'].includes(t))h+=field('label',t==='form'?'Bouton':t==='quote'?'Auteur':'Légende');
+      if(t==='form')h+=field('questions','Champs complémentaires','area')+'<small>Une ligne par champ, maximum 8. Types disponibles • text, tel, date, number. Exemple • Téléphone|tel</small>';
       if(t==='count')h+=field('date','Échéance locale','datetime-local');
       if(t==='progress')h+=field('value','Pourcentage','number','min="0" max="100"');
       if(['actions','churches','schools','galleries'].includes(t))h+=field('filter','Ville, catégorie ou mot-clé')+field('value','Nombre maximum (12 par défaut)','number','min="1" max="100"');
@@ -174,6 +187,7 @@ export async function studio({app,site,adminData,api,icon,user,id,pagePath}){
   }
   async function save(status,duplicate=false){
     if(saving)return;
+    if(right.querySelector('[data-pending]'))throw Error('Importation en cours.');
     const body={...page,status,layout:normalizeLayout(page.layout)};
     if(!body.title?.trim())throw Error('Indiquez un titre dans Page.');
     if(!body.layout.length)throw Error('Ajoutez un bloc ou le contenu classique.');
@@ -184,14 +198,14 @@ export async function studio({app,site,adminData,api,icon,user,id,pagePath}){
     saving=true;$('.studio').inert=true;notify('Enregistrement…');
     try{
       if(privateSave){
-        const result=await api('/api/admin/studio/'+id,{method:'PUT',body:{...body,status:'published'}});
+        const result=await api('/api/admin/studio/'+id+'?kind='+kind,{method:'PUT',body:{...body,status:'published'}});
         draftToken=result.token;dirty=false;sessionStorage.removeItem(key);bar();
         notify('Copie privée enregistrée sur le serveur. Le site reste inchangé.');return;
       }
-      const result=await api('/api/admin/content/pages'+(update?'/'+id:''),{method:update?'PUT':'POST',body});
-      if(duplicate){notify('Copie enregistrée dans Pages.');return}
+      const result=await api('/api/admin/content/'+kind+(update?'/'+id:''),{method:update?'PUT':'POST',body});
+      if(duplicate){notify('Copie enregistrée dans la rubrique.');return}
       dirty=false;sessionStorage.removeItem(key);
-      if(!id){location.replace('/admin/studio?id='+result.page.id);return}
+      if(!id){location.replace('/admin/studio?id='+result.page.id+'&kind='+kind);return}
       draftToken=undefined;Object.assign(original,result.page);page=clone(result.page);
       undo.length=redo.length=0;refresh();
       if(status==='published'){
@@ -201,7 +215,67 @@ export async function studio({app,site,adminData,api,icon,user,id,pagePath}){
       notify(status==='published'?'Page publiée.':'Brouillon enregistré.');
     }finally{saving=false;$('.studio').inert=false}
   }
+  function openTool(title,content){
+    const dialog=document.createElement('dialog');
+    dialog.className='studio-tool';
+    dialog.innerHTML='<header><h2>'+esc(title)+'</h2><button type="button" aria-label="Fermer">×</button></header>'+content;
+    dialog.querySelector('button').onclick=()=>dialog.close();
+    dialog.onclose=()=>dialog.remove();
+    document.body.append(dialog);dialog.showModal();return dialog;
+  }
+  function globalSettings(){
+    const fields=Object.entries(settingGroups).map(([group,entries])=>'<details><summary>'+esc(group)+'</summary>'+Object.entries(entries).map(([k,label])=>'<label>'+esc(label)+'<textarea name="'+k+'" rows="2">'+esc(site.settings[k])+'</textarea></label>').join('')+'</details>').join('');
+    const d=openTool('Réglages du site','<p>Ces réglages sont communs à toutes les pages. Leur enregistrement met à jour le site public immédiatement.</p><form>'+fields+'<button>Enregistrer les réglages du site</button><output></output></form>');
+    const form=d.querySelector('form');
+    form.onsubmit=async e=>{
+      e.preventDefault();
+      const body=Object.fromEntries([...new FormData(form)].filter(([k,v])=>v!==String(site.settings[k]??'')));
+      if(!Object.keys(body).length){d.close();return}
+      try{
+        await api('/api/admin/settings',{method:'PUT',body});
+        Object.assign(site.settings,body);paint();d.close();notify('Réglages du site enregistrés.');
+      }catch(err){form.querySelector('output').textContent=err.message}
+    };
+  }
+  function assistant(){
+    const d=openTool('Assistant IA',`<form><label>Décrivez la page ou la section<textarea required maxlength="2000" rows="4" placeholder="Une page sur les écoles, avec un formulaire d’inscription, une FAQ et une animation en fondu"></textarea></label>
+      <select aria-label="Moteur"><option value="local">Local · composition guidée</option><option value="remote" ${adminData.aiEnabled?'':'disabled'}>OpenAI · rédaction libre ${adminData.aiEnabled?'':'(clé serveur requise)'}</option></select>
+      <p>Le mode local assemble des modèles selon les thèmes détectés. Placez le titre entre guillemets. Avec OpenAI, la consigne et le titre de la page sont transmis au service.</p>
+      <button>Proposer une composition</button><output role="status"></output></form>
+      <div class="proposal" inert></div><button class="animate-only" hidden>Appliquer seulement l’animation au bloc sélectionné</button> <button class="apply"  hidden>Ajouter à la page</button>`);
+    const form=d.querySelector('form'),out=d.querySelector('output'),apply=d.querySelector('.apply'),preview=d.querySelector('.proposal');
+    const animate=d.querySelector('.animate-only');
+    form.oninput=()=>{animate.hidden=apply.hidden=true;preview.replaceChildren();out.textContent=''};
+    form.onsubmit=async e=>{
+      e.preventDefault();animate.hidden=apply.hidden=true;out.textContent='Création en cours…';
+      const body={prompt:form.querySelector('textarea').value,title:page.title,remote:form.querySelector('select').value==='remote'};
+      form.inert=true;
+      try{
+        const result=await api('/api/admin/compose',{method:'POST',body});
+        const layout=normalizeLayout(result.blocks);
+        mount(preview,{...page,layout},site,api,{editing:true});
+        out.textContent='Vérifiez la proposition. Vous pourrez modifier chaque bloc dans le Studio.';
+        const motion=layout.find(b=>b.motion);
+        if(motion&&current()){
+          animate.hidden=false;
+          animate.onclick=()=>{
+            remember();
+            const target=current();
+            target.motion=motion.motion;
+            target.duration=motion.duration||700;target.delay=motion.delay||0;
+            panel='style';refresh(true);d.close();
+          };
+        }
+        apply.hidden=false;
+        apply.onclick=()=>{try{insert(layout,'');d.close()}catch(err){out.textContent=err.message}};
+      }catch(err){out.textContent=err.message}
+      finally{form.inert=false}
+    };
+  }
   async function action(a){
+    if(a==='assistant')return assistant();
+    if(a==='settings')return globalSettings();
+    if(right.querySelector('[data-pending]'))throw Error('Importation en cours.');
     const b=current(),p=parent(selected),arr=at(p).children,i=index(selected);
     if(['blocks','layers','models'].includes(a)){tab=a;libraryView();bar();return}
     if(['content','style','page'].includes(a)){panel=a;inspect();bar();return}
@@ -212,7 +286,7 @@ export async function studio({app,site,adminData,api,icon,user,id,pagePath}){
       to.push({page,selected});({page,selected}=from.pop());refresh(true);return;
     }
     if(a==='publish'||a==='draft'||a==='duplicatePage')return save(a==='publish'?'published':'draft',a==='duplicatePage');
-    if(a==='preview'){if(!page.layout.length)throw Error('Ajoutez un bloc pour prévisualiser.');sessionStorage.setItem('mic-preview',JSON.stringify({...page,layout:normalizeLayout(page.layout)}));window.open('/admin/simulation','_blank');return}
+    if(a==='preview'){if(!page.layout.length)throw Error('Ajoutez un bloc pour prévisualiser.');sessionStorage.setItem('mic-preview',JSON.stringify({...page,previewKind:kind,layout:normalizeLayout(page.layout)}));window.open('/admin/simulation','_blank');return}
     if(a==='append')return insert([block('group')],'');
     if(a==='inside'){tab='blocks';libraryView();bar();$('#search').focus();return}
     if(a==='copy'){clipboard=clone(b);notify('Bloc copié.');return}
@@ -276,13 +350,15 @@ export async function studio({app,site,adminData,api,icon,user,id,pagePath}){
     if(!k)return;
     if(lastField!==el)remember();lastField=el;
     const b=current(),dst=panel==='page'?page:panel==='style'&&device!=='desktop'?(b[device]??={}):b;
-    if(el.type==='checkbox')dst[k]=el.checked;
+    if(panel==='page'&&k==='images')dst[k]=el.value.split('\n').map(v=>v.trim()).filter(Boolean);
+    else if(el.type==='checkbox')dst[k]=el.checked;
     else if(el.type==='number'&&el.value!=='')dst[k]=el.valueAsNumber;
     else if(el.value===''&&panel!=='page')delete dst[k];
     else dst[k]=el.value;
     backup();paint();if(tab==='layers')libraryView();
   };
   app.onchange=async e=>{
+    if(e.target.closest('.studio-fields'))return;
     const f=e.target.files?.[0];if(!f)return;
     try{
       if(e.target.id==='import'){
@@ -314,7 +390,7 @@ export async function studio({app,site,adminData,api,icon,user,id,pagePath}){
   };
   window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=true}};
   window.onkeydown=e=>{
-    if(saving||!(e.ctrlKey||e.metaKey))return;
+    if(saving||document.querySelector('dialog[open]')||!(e.ctrlKey||e.metaKey))return;
     if(e.key==='s'){e.preventDefault();action('draft').catch(report);return}
     if(e.target.closest('input,textarea,select,[contenteditable]'))return;
     if(e.key.toLowerCase()==='z'){e.preventDefault();action(e.shiftKey?'redo':'undo').catch(report)}

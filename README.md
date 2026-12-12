@@ -88,3 +88,15 @@ Les fichiers CSV acceptent les colonnes facultatives `latitude` et `longitude` e
 La carte s’affiche automatiquement après le survol de l’Afrique. Les localités dans la rubrique Églises permettent de choisir le point de vue. La carte permanente de l’annuaire suit la recherche et le filtre régional. Les bannières défilent toutes les six secondes avec les trois premières actions à la une. Le deuxième diaporama présente les actions avec image.
 
 Sources géographiques et licences dans `public/assets/licenses/ci.txt`. Le répertoire local des villes provient de GeoNames et les contours simplifiés de Natural Earth. Les traits intérieurs sont illustratifs.
+
+### Studio et composition assistée
+
+Dans Pages, Églises, Établissements, Actions ou Galeries, ouvrir **Studio** sur la ligne à modifier. L’onglet **Page** contient les champs de la fiche et le bouton **Réglages du site**. Ces réglages communs sont enregistrés séparément et prennent effet immédiatement. Le bloc **Page classique** conserve les interactions propres à la fiche. Utiliser **Aperçu** pour vérifier le résultat et **Copie privée** avant la mise en ligne.
+
+**Assistant IA** ajoute une proposition modifiable après validation. Le moteur local compare la consigne française à des exemples par similarité TF-IDF et assemble des blocs prédéfinis. Exemple de consigne à essayer dans Studio
+
+> Crée une page « Bienvenue » pour nos écoles avec une FAQ et un formulaire d’inscription, en fondu sur 1,5 seconde.
+
+Le mode OpenAI est facultatif et demande une variable serveur `OPENAI_API_KEY` dans les fonctions Netlify, puis un redéploiement. `MIC_AI_MODEL` permet de changer le modèle compatible Chat Completions et JSON (par défaut `gpt-4.1-mini`). Seuls le titre, la consigne et les instructions de composition sont envoyés lorsque ce mode est sélectionné. Les appels peuvent être facturés par le fournisseur. Ne jamais ajouter la clé au dépôt ni au code client.
+
+Le bloc formulaire ajoute jusqu’à huit questions facultatives aux champs nom, e-mail, objet et message. Écrire une question par ligne, par exemple `Téléphone|tel` ou `Date de visite|date`. Les types disponibles sont `text`, `tel`, `date` et `number`. Les réponses arrivent dans Messages avec le titre de la page.

@@ -2,6 +2,50 @@ import {drawChurches,mapMarkup} from './church-map.js';
 import {mountGlobe} from './globe.js';
 import {esc} from './blocks.js';
 
+export function siteFrame({site,getPage,icon,pagePath,safeContact},landing=false){
+  const lang=new URLSearchParams(location.search).get('lang');
+  const tr=(fr,en,ko)=>lang==='en'?en:lang==='ko'?ko:fr;
+  const s=site.settings,mission=getPage('mission'),schools=getPage('etablissements'),network=getPage('eglises');
+  const label={
+    mission:tr('Mission','Mission','선교'),actions:tr('Nos actions','Our work','활동'),
+    chiffres:tr('En chiffres','Overview','주요 수치'),formation:tr('Formation','Education','교육'),
+    galerie:tr('Galerie','Gallery','갤러리'),reseau:tr('Églises','Churches','교회'),
+    apropos:tr('À propos','About','소개'),contact:tr('Contact','Contact','연락처'),
+    direction:tr('Direction','Leadership','임원진'),foi:tr('Notre foi','Our faith','신앙'),
+    message:tr('Message de la présidence','President’s message','회장 인사말'),
+    professeurs:tr('Enseignants','Faculty','교수진')
+  };
+  const entries=[
+    mission&&'mission',getPage('actions')&&'actions',schools&&'formation',getPage('galerie')&&'galerie',
+    s.leaders&&'direction',s.faith&&'foi',network&&'reseau',mission&&'apropos',getPage('contact')&&'contact'
+  ].filter(Boolean);
+  const paths={mission:'/mission',actions:'/actions',formation:'/etablissements',galerie:'/galerie',reseau:'/eglises',contact:'/contact'};
+  const jump=k=>{
+    const url=landing?'#'+k:paths[k]||'/#'+k;
+    return '<a href="'+url+'">'+label[k]+'</a>';
+  };
+  const extra=site.pages.filter(p=>p.navigation&&!['accueil','mission','eglises','actions','etablissements','galerie','contact'].includes(p.slug)).sort((a,b)=>a.order-b.order).map(p=>'<a href="'+esc(pagePath(p))+'">'+esc(p.title)+'</a>').join('');
+  const brand='<a class="mh-brand" href="/"><img src="/assets/icon.png" alt=""><span>'+esc(s.name)+'<small>'+esc(s.shortName)+'</small></span></a>';
+  const languages=['fr','en','ko'].map((l,i)=>{
+    const url=new URL(location.href);url.searchParams.set('lang',l);
+    return '<a lang="'+l+'" href="'+esc(url.pathname+url.search)+'" '+(l===(lang||'fr')?'aria-current="true"':'')+'>'+['FR','EN','한'][i]+'</a>';
+  }).join('');
+  const header=`<a href="#contenu" class="skip">Aller au contenu</a>
+  <header class="mh-head"><div class="mh-width nav-wrap ${extra||entries.length>7?'mh-many':''}">
+    ${brand}<nav id="navigation">${entries.map(jump).join('')}${extra}</nav>
+    <div class="mh-lang">${languages}</div>
+    <button type="button" class="menu-button" aria-controls="navigation" aria-label="Menu" aria-expanded="false">${icon('menu')}</button>
+  </div></header>`;
+  const footer=`<footer class="mh-footer"><div class="mh-width"><div class="mh-cols">
+    <div>${brand}<p>${esc(s.footerText)}</p><p>${esc(s.address||s.country)}</p>${safeContact(s.email,s.phone)}</div>
+    <div><strong>${tr('Explorer','Explore','둘러보기')}</strong>${entries.map(jump).join('')}${extra}</div>
+    <div><strong>${esc(s.shortName)}</strong>${[mission,network,schools,getPage('actions'),getPage('galerie'),getPage('contact')].filter(Boolean).map(p=>'<a href="'+pagePath(p)+'">'+esc(p.title)+'</a>').join('')}
+    <a href="/reseau">Espace des églises</a><a href="/admin">Administration</a>
+    ${s.facebook?'<a href="'+esc(s.facebook)+'">Facebook</a>':''}${s.youtube?'<a href="'+esc(s.youtube)+'">YouTube</a>':''}</div>
+    </div><div class="mh-end"><span>© ${new Date().getFullYear()} ${esc(s.name)}</span><a href="#contenu">${tr('Haut de page','Back to top','맨 위로')} ↑</a></div></div></footer>`;
+  return {header,footer,label};
+}
+
 export function homepage({page,site,showPublic,getPage,icon,textBlock,safeContact,pagePath,illustration}){
   const lang=new URLSearchParams(location.search).get('lang');
   const tr=(fr,en,ko)=>lang==='en'?en:lang==='ko'?ko:fr;
@@ -19,39 +63,7 @@ export function homepage({page,site,showPublic,getPage,icon,textBlock,safeContac
     return items;
   });
   const attributes=[['churchCount','churchLabel'],['schoolCount','schoolLabel'],['theologyCount','theologyLabel'],['domainCount','domainLabel']];
-  const label={
-    mission:tr('Mission','Mission','선교'),actions:tr('Nos actions','Our work','활동'),
-    chiffres:tr('En chiffres','Overview','주요 수치'),formation:tr('Formation','Education','교육'),
-    galerie:tr('Galerie','Gallery','갤러리'),reseau:tr('Églises','Churches','교회'),
-    apropos:tr('À propos','About','소개'),contact:tr('Contact','Contact','연락처'),
-    direction:tr('Direction','Leadership','임원진'),foi:tr('Notre foi','Our faith','신앙'),
-    message:tr('Message de la présidence','President’s message','회장 인사말'),
-    professeurs:tr('Enseignants','Faculty','교수진')
-  };
-  const entries=[
-    mission&&'mission',actions.length&&'actions',schools&&'formation',photos.length&&'galerie',
-    s.leaders&&'direction',s.faith&&'foi',network&&'reseau',mission&&'apropos',getPage('contact')&&'contact'
-  ].filter(Boolean);
-  const jump=k=>'<a href="#'+k+'">'+label[k]+'</a>';
-  const extra=site.pages.filter(p=>p.navigation&&!['accueil','mission','eglises','actions','etablissements','galerie','contact'].includes(p.slug)).sort((a,b)=>a.order-b.order).map(p=>'<a href="'+esc(pagePath(p))+'">'+esc(p.title)+'</a>').join('');
-  const brand='<a class="mh-brand" href="/"><img src="/assets/icon.png" alt=""><span>'+esc(s.name)+'<small>'+esc(s.shortName)+'</small></span></a>';
-  const languages=['fr','en','ko'].map((l,i)=>{
-    const url=new URL(location.href);url.searchParams.set('lang',l);
-    return '<a lang="'+l+'" href="'+esc(url.pathname+url.search)+'" '+(l===(lang||'fr')?'aria-current="true"':'')+'>'+['FR','EN','한'][i]+'</a>';
-  }).join('');
-  const header=`<a href="#contenu" class="skip">Aller au contenu</a>
-  <header class="mh-head"><div class="mh-width nav-wrap ${extra||entries.length>7?'mh-many':''}">
-    ${brand}<nav id="navigation">${entries.map(jump).join('')}${extra}</nav>
-    <div class="mh-lang">${languages}</div>
-    <button type="button" class="menu-button" aria-controls="navigation" aria-label="Menu" aria-expanded="false">${icon('menu')}</button>
-  </div></header>`;
-  const footer=`<footer class="mh-footer"><div class="mh-width"><div class="mh-cols">
-    <div>${brand}<p>${esc(s.footerText)}</p></div>
-    <div><strong>${tr('Explorer','Explore','둘러보기')}</strong>${entries.map(jump).join('')}${extra}</div>
-    <div><strong>${esc(s.shortName)}</strong>${[mission,network,schools,getPage('actions'),getPage('galerie'),getPage('contact')].filter(Boolean).map(p=>'<a href="'+pagePath(p)+'">'+esc(p.title)+'</a>').join('')}
-    <a href="/reseau">Espace des églises</a><a href="/admin">Administration</a>
-    ${s.facebook?'<a href="'+esc(s.facebook)+'">Facebook</a>':''}${s.youtube?'<a href="'+esc(s.youtube)+'">YouTube</a>':''}</div>
-    </div><div class="mh-end"><span>© ${new Date().getFullYear()} ${esc(s.name)}</span><a href="#contenu">${tr('Haut de page','Back to top','맨 위로')} ↑</a></div></div></footer>`;
+  const {header,footer,label}=siteFrame({site,getPage,icon,pagePath,safeContact},true);
   function section(id,title,body,white=false,kicker=label[id]){
     return `<section id="${id}" class="mh-part ${white?'mh-paper':''}"><div class="mh-width"><div class="mh-kicker">${esc(kicker)}</div><h2>${esc(title)}</h2>${body}</div></section>`;
   }
@@ -76,8 +88,8 @@ export function homepage({page,site,showPublic,getPage,icon,textBlock,safeContac
   }).join('');
   const body=`<div class="mh-home">
   <section class="spotlight" aria-label="À la une">
-    ${[{cover:'/assets/education.webp',title:page.title},...slides].map((a,i)=>`<img class="story-photo" alt="" src="${esc(a.cover)}" ${i?'hidden':'fetchpriority="high"'}>`).join('')}
-    <small class="story-credit">Image d’illustration</small>
+    ${[{cover:s.heroPhoto||'/assets/education.webp',title:page.title},...slides].map((a,i)=>`<img class="story-photo" alt="" src="${esc(a.cover)}" ${i?'hidden':'fetchpriority="high"'}>`).join('')}
+    <small class="story-credit" ${s.heroPhoto&&!illustration(s.heroPhoto)?'hidden':''}>Image d’illustration</small>
     <div class="mh-width mh-title"><div class="mh-story"><div class="mh-kicker">${esc(page.eyebrow)}</div>
       <h1>${esc(tr(s.heroTitle,'One faith that unites. One mission that transforms.','하나로 모으는 믿음, 세상을 변화시키는 선교.'))}${lang==='en'||lang==='ko'?'':' <em>'+esc(s.heroAccent)+'</em>'}</h1>
       <p>${esc(tr(page.intro||s.heroText,'Serving God and communities through faith, education and solidarity across Côte d’Ivoire.','코트디부아르 전역에서 신앙과 교육, 나눔을 통해 하나님과 지역사회를 섬깁니다.'))}</p>
@@ -91,11 +103,11 @@ export function homepage({page,site,showPublic,getPage,icon,textBlock,safeContac
         <button data-turn="1" aria-label="Bannière suivante">${icon('chevron-right')}</button></div>`:''}
     </div>
   </section>
-  ${mission?section('mission',tr('Notre mission et nos engagements','Our mission and commitments','우리의 사명과 헌신'),`
+  ${mission?section('mission',tr(s.missionHeading,'Our mission and commitments','우리의 사명과 헌신'),`
     <p>${esc(tr(mission.intro,'The Ivorian-Korean Mission brings together more than 29 churches and serves communities through education and solidarity.','한·코트디부아르 선교회는 29개가 넘는 교회와 함께 교육과 나눔으로 지역사회를 섬깁니다.'))}</p>
-    <div class="mh-cols mh-pillars">${info(tr('Rassembler les églises','Connecting churches','교회 연합'),tr('Un réseau de communautés à travers la Côte d’Ivoire.','A network of communities across Côte d’Ivoire.','코트디부아르 전역의 교회 네트워크입니다.'))}
-    ${info(tr('Former et transmettre','Teaching and training','교육과 훈련'),tr('Du primaire à l’université, avec une école de théologie.','From primary school to university and theological education.','초등학교부터 대학교와 신학교까지 함께합니다.'))}
-    ${info(tr('Servir les communautés','Serving communities','지역사회 봉사'),tr('Des actions de solidarité, de santé et d’accompagnement.','Solidarity, health and community support.','나눔과 보건, 지역사회 지원에 힘씁니다.'))}</div>
+    <div class="mh-cols mh-pillars">${info(tr(s.pillarChurch,'Connecting churches','교회 연합'),tr(s.pillarChurchText,'A network of communities across Côte d’Ivoire.','코트디부아르 전역의 교회 네트워크입니다.'))}
+    ${info(tr(s.pillarEducation,'Teaching and training','교육과 훈련'),tr(s.pillarEducationText,'From primary school to university and theological education.','초등학교부터 대학교와 신학교까지 함께합니다.'))}
+    ${info(tr(s.pillarHelp,'Serving communities','지역사회 봉사'),tr(s.pillarHelpText,'Solidarity, health and community support.','나눔과 보건, 지역사회 지원에 힘씁니다.'))}</div>
     ${page.body?textBlock(page.body):'<p>'+esc(s.footerText)+'</p>'}
     <a class="mh-link" href="/mission">${esc(mission.title)} →</a>`):''}
   ${network?`<div id="reseau">  <section class="mh-space"><div class="globe mh-world"><canvas tabindex="0" aria-label="Globe animé. Flèches pour tourner. Défilement automatique."></canvas>
@@ -105,17 +117,17 @@ export function homepage({page,site,showPublic,getPage,icon,textBlock,safeContac
       <h2>${esc(s.networkTitle)}</h2><p>${esc(s.networkText)}</p>
       <div class="mh-buttons"><a href="/eglises">${esc(s.secondaryCta)} →</a></div></div>
     </section><div class="mh-width"><div class="mh-roster">${site.churches.slice(0,24).map(c=>'<a href="/eglises/'+encodeURIComponent(c.slug)+'">'+info(c.title,c.city)+'</a>').join('')}</div></div></div>`:''}
-  ${actions.length?section('actions',s.featuredTitle,carousel+'<div class="mh-cols mh-cards">'+cards.map(a=>`<a href="${actionUrl(a)}">${a.cover?'<img loading="lazy" alt="" src="'+esc(a.cover)+'">':''}<div><small>${esc(a.category)}</small><h3>${esc(a.title)}</h3><p>${esc(a.intro)}</p><b>${tr('En savoir plus','Learn more','더 보기')} →</b></div></a>`).join('')+'</div><a class="mh-link" href="/actions">'+esc(getPage('actions').title)+' →</a>',true,s.featuredLabel):''}
+  ${getPage('actions')?section('actions',s.featuredTitle,carousel+'<div class="mh-cols mh-cards">'+cards.map(a=>`<a href="${actionUrl(a)}">${a.cover?'<img loading="lazy" alt="" src="'+esc(a.cover)+'">':''}<div><small>${esc(a.category)}</small><h3>${esc(a.title)}</h3><p>${esc(a.intro)}</p><b>${tr('En savoir plus','Learn more','더 보기')} →</b></div></a>`).join('')+'</div><a class="mh-link" href="/actions">'+esc(getPage('actions').title)+' →</a>',true,s.featuredLabel):''}
   ${section('chiffres',s.statsTitle,`<div class="mh-stats">${stats}</div><div class="mh-bars">${bars}</div>${bars?'<small>'+tr('Fiches publiées sur le site','Published entries','게시된 항목')+'</small>':''}`)}
-  ${schools?section('formation',tr('Éducation et formation théologique','Education and theological training','교육 및 신학 훈련'),`<p>${esc(schools.intro)}</p><div class="mh-table">${['Primaire','Collège','Université','Théologie'].map((t,i)=>'<a href="/etablissements"><b>'+t+'</b><span>'+esc(['Écoles primaires','Enseignement secondaire','Enseignement supérieur','École de théologie'][i])+' →</span></a>').join('')}</div>${textBlock(schools.body)}<div class="mh-roster school-roster">${site.schools.map(c=>`<a href="/etablissements/${encodeURIComponent(c.slug)}">${info(c.title,c.city+' →')}</a>`).join('')}</div><a class="mh-link" href="/etablissements">${esc(schools.title)} →</a>`,true):''}
-  ${photos.length?section('galerie',tr('La mission en images','Photo gallery','사진 갤러리'),'<p>'+esc(getPage('galerie').intro)+'</p>'+gallery,true):''}
+  ${schools?section('formation',tr(s.schoolHeading,'Education and theological training','교육 및 신학 훈련'),`<p>${esc(schools.intro)}</p><div class="mh-table">${['Primaire','Collège','Université','Théologie'].map((t,i)=>'<a href="/etablissements"><b>'+t+'</b><span>'+esc(['Écoles primaires','Enseignement secondaire','Enseignement supérieur','École de théologie'][i])+' →</span></a>').join('')}</div>${textBlock(schools.body)}<div class="mh-roster school-roster">${site.schools.map(c=>`<a href="/etablissements/${encodeURIComponent(c.slug)}">${info(c.title,c.city+' →')}</a>`).join('')}</div><a class="mh-link" href="/etablissements">${esc(schools.title)} →</a>`,true):''}
+  ${getPage('galerie')?section('galerie',tr(s.galleryHeading,'Photo gallery','사진 갤러리'),'<p>'+esc(getPage('galerie').intro)+'</p>'+gallery,true):''}
   ${mission?section('apropos',s.name,`<div class="mh-about"><div>${textBlock(mission.body)}<a class="mh-link" href="/mission">${esc(mission.title)} →</a></div><div>${info(s.country,s.networkTitle)}${info(s.featuredTitle,s.featuredText)}</div></div>`):''}
   ${s.presidentText?section('message',s.presidentTitle||label.message,'<div class="mh-message">'+(s.presidentPhoto?'<img src="'+esc(s.presidentPhoto)+'" alt="">':'')+'<div>'+textBlock(s.presidentText)+'<h3>'+esc(s.presidentName)+'</h3></div></div>',true):''}
   ${s.faculty?section('professeurs',label.professeurs,'<div class="mh-roster">'+roster(s.faculty,false)+'</div>'):''}
   ${s.faith?section('foi',label.foi,textBlock(s.faith),true):''}
   ${s.leaders?section('direction',label.direction,'<div class="mh-roster mh-team">'+roster(s.leaders,true)+'</div>',true):''}
   <div class="mh-verse"><div class="mh-kicker">${esc(s.shortName)}</div><q>${esc(s.motto||s.heroTitle+' '+s.heroAccent)}</q></div>
-  ${getPage('contact')?section('contact',tr('Écrivez-nous','Write to us','문의하기'),`<p>${esc(getPage('contact').intro)}</p><div class="mh-table">${safeContact(s.email,s.phone)}<a href="/contact"><b>${esc(s.address||s.country)}</b><span>${esc(getPage('contact').title)} →</span></a></div>`):''}
+  ${getPage('contact')?section('contact',tr(s.contactHeading,'Write to us','문의하기'),`<p>${esc(getPage('contact').intro)}</p><div class="mh-table">${safeContact(s.email,s.phone)}<a href="/contact"><b>${esc(s.address||s.country)}</b><span>${esc(getPage('contact').title)} →</span></a></div>`):''}
   </div>`;
   showPublic(body,page.metaTitle||'',{header,footer});
   const root=document.querySelector('.mh-home');
@@ -123,10 +135,10 @@ export function homepage({page,site,showPublic,getPage,icon,textBlock,safeContac
     drawChurches(map,site.churches);
   }
   if(network)mountGlobe(root.querySelector('.mh-world'));
-  if(slides.length)wireStories(root.querySelector('.mh-title'),slides,illustration);
+  if(slides.length)wireStories(root.querySelector('.mh-title'),illustration);
   document.querySelector('.mh-head nav').onclick=()=>{const b=document.querySelector('.menu-button');if(b.getAttribute('aria-expanded')==='true')b.click()};
   if(slides.length>1)wireSlides(root.querySelector('.mh-show'));
-  if(photos.length)wireGallery(root,photos,tr);
+  if(getPage('galerie'))wireGallery(root,photos,tr);
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
     const observer=new IntersectionObserver(([entry])=>{
       if(!entry.isIntersecting)return;
@@ -145,7 +157,7 @@ export function homepage({page,site,showPublic,getPage,icon,textBlock,safeContac
   if(location.hash)requestAnimationFrame(()=>document.getElementById(location.hash.slice(1))?.scrollIntoView());
 }
 
-function wireStories(box,actions,illustration){
+function wireStories(box,illustration){
   const images=box.parentElement.querySelectorAll('.story-photo');
   const credit=box.parentElement.querySelector('.story-credit');
   const slides=[...box.querySelectorAll('.mh-story')],buttons=[...box.querySelectorAll('[data-story]')];
@@ -154,7 +166,7 @@ function wireStories(box,actions,illustration){
   function show(n){
     index=(n+slides.length)%slides.length;
     images.forEach((image,i)=>image.hidden=i!==index);
-    credit.hidden=index>0&&!illustration(actions[index-1].cover);
+    credit.hidden=!illustration(images[index].getAttribute('src'));
     slides.forEach((slide,i)=>{slide.inert=index!==i;buttons[i].setAttribute('aria-pressed',String(index===i))});
 
   }
@@ -185,7 +197,7 @@ function wireSlides(box){
     playing=b===stop?!playing:false;
     show(b.dataset.to!==undefined?Number(b.dataset.to):index+Number(b.dataset.step||0));
   };
-  let start,next=performance.now()+6000;
+  let start;
   box.ontouchstart=e=>{start=e.touches[0].clientX};
   box.ontouchend=e=>{const d=e.changedTouches[0].clientX-start;if(Math.abs(d)>55){playing=false;show(index-Math.sign(d))}};
   show(0);

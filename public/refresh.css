@@ -102,3 +102,23 @@
 .mh-steps [aria-pressed=true]{width:33px}
 .mh-stats>div,.place-panel{padding:18px}
 }
+
+/* Même charte pour la navigation, les fiches, le Studio et ses blocs. */
+:root{--background:#fffcf5;--paper:#fff;--dark:#0b3433;--green:#13524c;--text:#103b37;--ink:#103b37;--line:#eee5d7}
+#contenu .sub-hero p:not(.eyebrow),#contenu .section-prose,#contenu .prose,#contenu .card-copy p,#contenu .contact-lines,.pb-root{font:500 18px/1.6 var(--b)}
+#contenu .button,#contenu .text-link,#contenu .filter,#contenu .back-link,.mh-footer a:not(.mh-brand),.mh-footer p{font:800 16px/1.5 var(--b)}
+#contenu .button,.pb-block .pb-cta{border-radius:40px}
+#contenu .primary{background:#103b37;border-color:#103b37;color:white}
+.pb-block .pb-cta{background:var(--accent,#103b37)}
+.pb-root{--accent:#103b37}
+.pb-block.pb-heading{font-family:var(--h)}
+#contenu .pb-heading :is(h1,h2,h3,h4),.pb-heading :is(h1,h2,h3,h4){font:inherit;letter-spacing:inherit}
+.pb-card,#contenu .panel,#contenu .detail-image img,#contenu .form{border-radius:22px}
+#contenu :is(input,textarea,select){font-family:var(--b);font-size:16px}
+.pb-root>.pb-block:not(.pb-native){max-width:1200px;margin-block:24px;padding-inline:18px}
+.mh-footer .mh-brand{color:white}
+.mh-footer a[href^="mailto:"],.mh-footer a[href^="tel:"]{display:block;margin-top:10px}
+@media(prefers-reduced-motion:no-preference){
+.pb-block[data-motion=slide]{animation:pbSlide .7s both}
+@keyframes pbSlide{from{opacity:0;transform:translateX(-26px)}}
+}

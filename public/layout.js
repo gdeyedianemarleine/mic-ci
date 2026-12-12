@@ -7,8 +7,8 @@ export const types={
   actions:['Actions','heart-handshake'],churches:['Églises','church'],schools:['Écoles','school'],galleries:['Albums','images'],
   native:['Page classique','files']
 };
-export const sizes={size:[10,150],padding:[0,200],gap:[0,150],columns:[1,6],radius:[0,180],width:[10,100],height:[0,1400],margin:[0,200],border:[0,16],weight:[100,900]};
-export const options={align:['left','center','right','justify'],font:['Inter','Manrope','Georgia','monospace'],motion:['fade','rise','zoom'],shadow:['soft','deep'],level:['h1','h2','h3','h4'],fit:['cover','contain'],flow:['grid','flex']};
+export const sizes={duration:[100,5000],delay:[0,5000],size:[10,150],padding:[0,200],gap:[0,150],columns:[1,6],radius:[0,180],width:[10,100],height:[0,1400],margin:[0,200],border:[0,16],weight:[100,900]};
+export const options={align:['left','center','right','justify'],font:['Nunito','Baloo 2','Inter','Manrope','Georgia','monospace'],motion:['fade','rise','zoom','slide'],shadow:['soft','deep'],level:['h1','h2','h3','h4'],fit:['cover','contain'],flow:['grid','flex']};
 export function validLink(v){
   return typeof v==='string' && v.length<=1500 && /^(?:https?:\/\/|\/(?!\/)|#|mailto:|tel:)/i.test(v) && !/[\\\s<>"']/.test(v);
 }
@@ -35,6 +35,12 @@ export function normalizeLayout(layout,image=v=>/^https?:\/\/|^\/(assets|media)\
     for(const k of ['tablet','mobile'])if(b[k])out[k]=style(b[k]);
     for(const k of ['text','label','alt','filter','date','anchor'])if(b[k]){
       check(typeof b[k]==='string'&&b[k].length<=(k==='text'?20000:250));out[k]=b[k];
+    }
+    if(b.type==='form'&&b.questions){
+      check(typeof b.questions==='string'&&b.questions.length<=900);
+      const rows=b.questions.trim().split('\n');
+      check(rows.length<=8&&rows.every(line=>/^[^|\r\n]{1,80}\|(text|number|date|tel)$/.test(line)));
+      out.questions=rows.join('\n');
     }
     if(b.anchor)check(/^[a-z][a-z0-9_-]*$/i.test(b.anchor));
     if(b.date)check(Number.isFinite(Date.parse(b.date)));

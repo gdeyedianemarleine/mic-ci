@@ -1,7 +1,7 @@
 import {networkMap,drawChurches,editMap} from './church-map.js';
 import { mount as mountLayout } from './blocks.js';
 import icons from './icons.js';
-import { homepage } from './home.js';
+import { homepage,siteFrame } from './home.js';
 
 const app=document.querySelector('#app');
 const icon=name=>icons[name] || '';
@@ -45,33 +45,11 @@ const image=(url,alt)=>url?`<img src="${esc(url)}" alt="${esc(alt)}" loading="la
 const illustration=url=>/^\/assets\/(solidarite|education|theologie|sante|finances)\.webp$/.test(url || '');
 const photo=(url,alt,type)=>url?image(url,alt)+(illustration(url)?'<span class="image-credit">Illustration</span>':''):`<span class="picture-placeholder">${icon(kindIcons[type]||'image')}</span>`;
 const safeContact=(email,phone)=>`${email?`<a href="mailto:${esc(email)}">${icon('mail')}${esc(email)}</a>`:''}${phone?`<a href="tel:${esc(phone.replace(/[^+\d]/g,''))}">${icon('phone')}${esc(phone)}</a>`:''}`;
-function header() {
-  const customNavigation=site.pages.filter(item=>item.navigation && item.slug!=='accueil')
-    .sort((a,b)=>(a.order ?? a.id*10)-(b.order ?? b.id*10));
-  const navigation=[getPage('accueil') || {title:'Accueil',slug:'accueil'},...customNavigation];
-  const contactButton=getPage('contact') && !customNavigation.some(page=>page.slug==='contact');
-  return `<a href="#contenu" class="skip">Aller au contenu</a><header class="header${navigation.length>6?' expanded-nav':''}"><div class="wrap nav-wrap">
-    ${brand()}<button class="menu-button" type="button" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="navigation">${icon('menu')}</button>
-    <nav class="nav" id="navigation" aria-label="Navigation principale">${navigation.map(page=>{
-      const current=(slug && route==='pages'?slug:route || 'accueil')===page.slug;
-      return `<a href="${pagePath(page)}" ${current?'aria-current="page"':''}>${esc(page.title)}</a>`;
-    }).join('')}${contactButton?'<a class="mobile-contact" href="/contact">Nous contacter</a>':''}</nav>
-    ${contactButton?link('/contact','Nous contacter','primary nav-contact','arrow-up-right'):''}
-  </div></header>`;
-}
-function footer() {
-  const s=site.settings;
-  return `<footer class="footer"><div class="wrap footer-grid">
-    <div>${brand()}<p>${esc(s.footerText)}</p></div>
-    <div><h2>La mission</h2>${['mission','eglises','actions','galerie'].map(key=>getPage(key)?`<a href="/${key}">${esc(getPage(key).title)}</a>`:'').join('')}</div>
-    <div><h2>Liens utiles</h2>${['etablissements','contact'].map(key=>getPage(key)?`<a href="/${key}">${esc(getPage(key).title)}</a>`:'').join('')}<a href="/reseau">Espace des églises</a><a href="/admin">Administration</a></div>
-    <div><h2>Coordonnées</h2><p class="footer-location">${icon('map-pin')}${esc(s.address || s.country)}</p><div class="contact-lines">${safeContact(s.email,s.phone)}</div><div class="socials">${s.facebook?`<a href="${esc(s.facebook)}" aria-label="Facebook">${icon('facebook')}</a>`:''}${s.youtube?`<a href="${esc(s.youtube)}" aria-label="YouTube">${icon('youtube')}</a>`:''}</div></div>
-    </div><div class="wrap footer-end">© ${new Date().getFullYear()} ${esc(s.shortName)} · ${esc(s.name)}</div></footer>`;
-}
 function showPublic(content,title='',chrome={}) {
   document.title=title?`${title} · ${site.settings.shortName}`:`${site.settings.name} · ${site.settings.shortName}`;
   const previewBar=previewContext?`<aside class="preview-bar"><div class="wrap"><p><strong>${slug==='simulation'?'Simulation · formulaires désactivés':'Aperçu de la version enregistrée'}</strong> <span>${previewContext.status==='draft'?'Brouillon':'Publié'}</span></p>${link(previewContext.editor,'Retour à l’éditeur','light-outline','arrow-left')}</div></aside>`:'';
-  app.innerHTML=previewBar+(chrome.header||header())+`<main id="contenu" tabindex="-1">${content}</main>`+(chrome.footer||footer());
+  if(!chrome.header)chrome=siteFrame({site,getPage,icon,pagePath,safeContact});
+  app.innerHTML=previewBar+chrome.header+`<main id="contenu" tabindex="-1">${content}</main>`+chrome.footer;
   const menu=app.querySelector('.menu-button');
   const nav=app.querySelector('.nav-wrap');
   const isOpen=()=>menu.getAttribute('aria-expanded')==='true';
@@ -496,14 +474,14 @@ function adminCollection(kind) {
   const publishedNotice=Number.isInteger(published) && published>0?`${published} fiche${published===1?' publiée':'s publiées'}.`:'';
   showAdmin(title,`<div class="admin-bar"><span>${rows.length} élément${rows.length===1?'':'s'}</span><div class="row-actions">
     ${directory?link('/admin/'+kind+'?import=1','Importer un CSV','light-outline','file-up'):''}
-    ${kind==='pages'?link('/admin/studio','Créer avec Studio','light-outline','layout-grid'):''}
+    ${link('/admin/studio?kind='+kind,'Créer avec Studio','light-outline','layout-grid')}
     ${link('/admin/'+kind+'?edit=new','Ajouter','primary','plus')}</div></div>
     ${importedNotice || publishedNotice?`<p class="save-notice" role="status">${importedNotice || publishedNotice}</p>`:''}
     ${drafts?`<form id="directory-publish" class="panel directory-publish"><div><strong>Publication des brouillons</strong><p data-selection-count aria-live="polite"></p></div>
       ${submit('Publier la sélection','check')}${statusBox()}</form>`:''}
     ${rows.length?`<div class="panel table-wrap"><table><thead><tr>${drafts?`<th scope="col" class="selection-cell">${drafts<=directoryBatchLimit?'<input type="checkbox" data-select-drafts aria-label="Sélectionner tous les brouillons">':'Sélection'}</th>`:''}<th>Titre</th><th>Visibilité</th><th>Dernière modification</th><th>Actions</th></tr></thead><tbody>
       ${rows.map(item=>`<tr>${drafts?`<td class="selection-cell">${item.status==='draft'?`<input type="checkbox" data-draft-id="${item.id}" aria-label="Sélectionner ${esc(item.title)}">`:''}</td>`:''}<td><strong>${esc(item.title)}</strong><small>${esc(item.slug)}</small></td><td><span class="state ${item.status==='published'?'published':''}">${item.status==='published'?'Publié':'Brouillon'}</span></td>
-      <td>${formatDate(item.updatedAt)}</td><td><div class="row-actions">${kind==='pages'?link('/admin/studio?id='+item.id,'Studio','light-outline','layout-grid'):''}<a class="icon-button" title="Modifier"  aria-label="Modifier ${esc(item.title)}" href="${editorLink(kind,item.id)}">${icon('pencil')}</a>
+      <td>${formatDate(item.updatedAt)}</td><td><div class="row-actions">${link('/admin/studio?id='+item.id+'&kind='+kind,'Studio','light-outline','layout-grid')}<a class="icon-button" title="Modifier"  aria-label="Modifier ${esc(item.title)}" href="${editorLink(kind,item.id)}">${icon('pencil')}</a>
       <a class="icon-button" title="Aperçu" aria-label="Aperçu de ${esc(item.title)}" href="${previewLink(kind,item.id)}">${icon('eye')}</a>
       ${canViewPublic(kind,item)?`<a class="icon-button" title="Voir sur le site" aria-label="Voir ${esc(item.title)} sur le site" href="${esc(contentLink(kind,item))}">${icon('arrow-up-right')}</a>`:''}
       ${kind==='pages' && adminData.fixedPages.includes(item.slug)?'':`<button type="button" class="icon-button danger" aria-label="Supprimer ${esc(item.title)}" data-delete="/api/admin/content/${kind}/${item.id}">${icon('trash-2')}</button>`}</div></td></tr>`).join('')}
@@ -571,6 +549,7 @@ function bindMedia(form) {
         const existing=field.value.trim().split('\n').filter(Boolean);
         field.value=[...new Set([...existing,url])].join('\n');
       } else field.value=url;
+      field.dispatchEvent(new Event('input',{bubbles:true}));
       showImages();
     };
     media.querySelector('[data-media-picker]').onclick=()=>openMediaPicker(place);
@@ -645,7 +624,7 @@ async function adminEdit(kind,item) {
   const revisions=item.id?(await api('/api/admin/revisions/'+kind+'/'+item.id)).revisions:[];
   const versionDate=value=>new Intl.DateTimeFormat('fr-CI',{dateStyle:'medium',timeStyle:'short',timeZone:'UTC'}).format(new Date(value.replace(' ','T')+'Z'));
   showAdmin(item.id?'Modifier le contenu':'Ajouter un contenu',`<div class="admin-bar">${link('/admin/'+kind,'Retour à '+adminLabel(kind).toLowerCase(),'light-outline','arrow-left')}${item.id?link(previewLink(kind,item.id),'Aperçu enregistré','light-outline','eye'):''}</div>
-    ${kind==='pages'&&item.id?link('/admin/studio?id='+item.id,'Ouvrir dans Studio','light-outline','layout-grid'):''}
+    ${item.id?link('/admin/studio?id='+item.id+'&kind='+kind,'Ouvrir dans Studio','light-outline','layout-grid'):''}
     <form id="editor"  class="form panel editor-panel">${config.map(input=>renderEditorInput(input,item,kind)).join('')}
     ${kind==='pages' && item.slug==='accueil'?`<p class="field-hint">Les titres, boutons et chiffres clés de l’accueil sont modifiables dans <a href="/admin/settings">Réglages</a>.</p>`:''}
     ${submit('Enregistrer','check')}${statusBox()}</form>
@@ -672,7 +651,8 @@ async function adminEdit(kind,item) {
 }
 const settingGroups={
   'Identité et coordonnées':{name:'Nom de la mission',shortName:'Sigle',country:'Pays',email:'Adresse e-mail',phone:'Téléphone',address:'Adresse',facebook:'URL Facebook',youtube:'URL YouTube',footerText:'Texte du pied de page'},
-  'Accueil':{heroTitle:'Titre principal',heroAccent:'Suite du titre',heroText:'Introduction',primaryCta:'Bouton de présentation',secondaryCta:'Bouton de l’annuaire',featuredLabel:'Surtitre des actions',featuredTitle:'Titre des actions',featuredText:'Introduction des actions'},
+  'Sections de l’accueil':{missionHeading:"Titre de la mission",pillarChurch:"Églises · titre",pillarChurchText:"Églises · présentation",pillarEducation:"Formation · titre",pillarEducationText:"Formation · présentation",pillarHelp:"Solidarité · titre",pillarHelpText:"Solidarité · présentation",schoolHeading:"Titre des écoles",galleryHeading:"Titre de la galerie",contactHeading:"Titre du contact"},
+  'Accueil':{heroPhoto:'Image principale (URL ou médiathèque)',heroTitle:'Titre principal',heroAccent:'Suite du titre',heroText:'Introduction',primaryCta:'Bouton de présentation',secondaryCta:'Bouton de l’annuaire',featuredLabel:'Surtitre des actions',featuredTitle:'Titre des actions',featuredText:'Introduction des actions'},
   'Présentation institutionnelle':{presidentTitle:'Titre du message',presidentName:'Signature',presidentPhoto:'Portrait (URL HTTPS ou médiathèque)',presidentText:'Message de la présidence',faculty:'Enseignants, une ligne par personne (nom | matière)',faith:'Profession de foi',leaders:'Direction, une ligne par personne (nom | fonction | URL du portrait)',motto:'Devise ou verset'},
   'Chiffres clés':{statsTitle:'Libellé de la section',churchCount:'Nombre d’églises',churchLabel:'Libellé des églises',schoolCount:'Nombre de niveaux',schoolLabel:'Libellé des niveaux',theologyCount:'Nombre d’écoles de théologie',theologyLabel:'Libellé de la théologie',domainCount:'Nombre de domaines',domainLabel:'Libellé des domaines'},
   'Réseau':{networkLabel:'Surtitre',networkTitle:'Titre',networkText:'Présentation'}
@@ -744,8 +724,14 @@ async function administration() {
     if(!entry)return notFound();
     const {normalizeLayout}=await import('./layout.js');
     entry.layout=normalizeLayout(entry.layout);
-    previewContext={status:'draft',editor:'/admin/studio'+(entry.id?'?id='+entry.id:'')};
-    display(entry,entry.slug==='accueil'?home:Object.hasOwn(sections,entry.slug)?publicRoutes[entry.slug][1]:custom);
+    const kind=entry.previewKind||'pages';
+    if(kind==='churches'){
+      const {locate}=await import('./locations.js');
+      entry.position=locate(entry,await fetch('/assets/cities-ci.json').then(r=>r.json()));
+    }
+    const detail=Object.values(publicRoutes).find(([k,,fn])=>k===kind&&fn)?.[2];
+    previewContext={status:'draft',editor:'/admin/studio?kind='+encodeURIComponent(kind)+(entry.id?'&id='+Number(entry.id):'')};
+    display(entry,kind!=='pages'?detail:entry.slug==='accueil'?home:Object.hasOwn(sections,entry.slug)?publicRoutes[entry.slug][1]:custom);
     app.querySelectorAll('main form').forEach(f=>f.addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation()},true));
     return;
   }
@@ -753,7 +739,7 @@ async function administration() {
   adminData=await api('/api/admin');
   if(slug==='studio'){
     const {studio}=await import('./studio.js');
-    return studio({app,api,site,adminData,user,icon,id:query.get('id'),pagePath});
+    return studio({app,api,site,adminData,user,icon,id:query.get('id'),kind:query.get('kind')||'pages',contentLink,renderEditorInput,bindMedia,settingGroups});
   }
   if (['pages','actions','churches','schools','galleries'].includes(slug)) await adminCollection(slug);
   else if (slug==='media') adminMedia();
