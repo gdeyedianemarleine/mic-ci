@@ -5,7 +5,7 @@ import { fields, schoolTypes } from './seed.js';
 export const directoryKinds = ['churches', 'schools'];
 export const directoryLimit = 500;
 const labels = {
-  title:'nom', slug:'slug', city:'ville', region:'région', address:'adresse',
+  title:'nom', slug:'slug', city:'ville', region:'région', address:'adresse',latitude:'latitude',longitude:'longitude',
   phone:'téléphone', email:'email', website:'site', body:'description', type:'type'
 };
 

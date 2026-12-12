@@ -1,3 +1,4 @@
+import {networkMap,drawChurches,editMap} from './church-map.js';
 import { mount as mountLayout } from './blocks.js';
 import icons from './icons.js';
 import { homepage } from './home.js';
@@ -123,6 +124,8 @@ function wireFilters(scope=app) {
       item.hidden=(category && item.dataset.category!==category) || (term && !normalize(item.dataset.searchable || item.textContent).includes(term));
       if (!item.hidden) shown++;
     }
+    const map=scope.querySelector('.ci-directory .ci-static');
+    if(map)drawChurches(map,site.churches.filter((_,i)=>!group.children[i].hidden));
     if (noResults) noResults.hidden=Boolean(shown);
   }
   for (const button of filterButtons) button.addEventListener('click',()=>{
@@ -149,16 +152,17 @@ function directory(page,kind) {
   const cards=entries.map(item=>`<article class="directory-card" data-category="${esc(churches?item.region:item.type)}" data-searchable="${esc([item.title,item.city,item.region,item.type,item.address].filter(Boolean).join(' '))}">
     <span class="stat-icon">${icon(churches?'church':item.type==='Théologie'?'book-open':'graduation-cap')}</span><span class="directory-tag">${esc(churches?item.region:item.type)}</span><h3>${esc(item.title)}</h3>
     ${item.city?`<p>${icon('map-pin')}${esc(item.city)}</p>`:''}<a class="text-link" href="/${churches?'eglises':'etablissements'}/${encodeURIComponent(item.slug)}">Voir la fiche ${icon('arrow-right')}</a></article>`).join('');
-  showPublic(banner(page)+`<section class="wrap section compact">${bodyBlock(page)}${entries.length?`
+  showPublic(banner(page)+`<section class="wrap section compact">${bodyBlock(page)}${churches?'<div class="ci-directory">'+networkMap(entries)+'</div>':''}${entries.length?`
     <label class="search">${icon('search')}<input type="search" data-search placeholder="${churches?'Nom d’église, ville ou région':'Nom d’établissement ou ville'}" aria-label="Rechercher dans l’annuaire"></label>
     ${tags.length?filters(tags):''}<div class="cards" data-results>${cards}</div>${noResults()}`:
     empty(churches?'L’annuaire des églises est en préparation.':'L’annuaire des établissements est en préparation.',churches?'Les fiches des églises apparaîtront ici après leur publication.':'Les fiches des établissements apparaîtront ici après leur publication.',churches?'church':'school')}
     ${churches?`<div class="directory-link">${link('/reseau','Accéder à l’espace des églises','light-outline','arrow-right','users')}</div>`:''}</section>`,page.title);
   wireFilters();
+  if(churches&&!entries.length)drawChurches(app.querySelector('.ci-directory .ci-static'),entries);
 }
 function directoryDetail(item,churches) {
   showPublic(banner({...item,eyebrow:churches?item.region:item.type,intro:item.city},churches?'/eglises':'/etablissements')+`<div class="wrap section compact detail">
-    ${bodyBlock(item)}<div class="contact-lines detail-contact">${item.address?`<p>${icon('map-pin')}${esc(item.address)}</p>`:''}${safeContact(item.email,item.phone)}${item.website?`<a href="${esc(item.website)}">${icon('arrow-up-right')}Site ou lien de contact</a>`:''}</div></div>`,item.title);
+    ${bodyBlock(item)}${churches&&item.position?'<p class="ci-address">'+(item.position.approximate?'Centre de la localité · position approximative':'Position GPS de l’église')+' · <a href="https://www.openstreetmap.org/?mlat='+item.position.lat+'&amp;mlon='+item.position.lon+'">Voir sur OpenStreetMap ↗</a></p>':''}<div class="contact-lines detail-contact">${item.address?`<p>${icon('map-pin')}${esc(item.address)}</p>`:''}${safeContact(item.email,item.phone)}${item.website?`<a href="${esc(item.website)}">${icon('arrow-up-right')}Site ou lien de contact</a>`:''}</div></div>`,item.title);
 }
 function gallery(page) {
   showPublic(banner(page)+`<section class="wrap section compact">${bodyBlock(page)}${filters(site.categories)}<div class="cards" data-results>${site.galleries.map(item=>`<article class="action-card" data-category="${esc(item.category)}">
@@ -611,6 +615,7 @@ async function adminEdit(kind,item) {
     ${revisions.length?`<details class="panel revision-panel"><summary>Historique des versions (${revisions.length})</summary><ul>${revisions.map(version=>`<li><div><strong>${esc(version.title)}</strong><small>${versionDate(version.createdAt)} UTC</small></div><button type="button" class="button light-outline" data-revision="${version.id}">${icon('rotate-ccw')}Restaurer</button></li>`).join('')}</ul></details>`:''}`);
   const form=app.querySelector('#editor');
   bindMedia(form);
+  if(kind==='churches')editMap(form);
   onSubmit(form,async()=>{
     const values=formData(form);
     for (const [key,,type] of config) {

@@ -78,3 +78,13 @@ Le bandeau utilise les frontières de Natural Earth distribuées dans world-atla
 - Dans **Réglages → Présentation institutionnelle**, les champs laissés vides masquent les sections correspondantes. Indiquez un enseignant par ligne sous la forme `Nom | Matière` et un dirigeant sous la forme `Nom | Fonction | URL de la photo`.
 - Les actions illustrées alimentent le carrousel. Les actions à la une s’affichent en cartes. Les albums publiés peuvent comporter un lien HTTPS direct vers une vidéo MP4 ou WebM en plus des images.
 - Les choix FR, EN et 한 concernent la navigation, le bandeau et des libellés de la page d’accueil. Les articles et les renseignements saisis dans le CMS conservent leur langue de rédaction.
+
+## Carte des églises
+
+Dans **Administration → Églises**, saisissez la ville et vérifiez la position proposée. Un repère de ville correspond au centre approximatif de la localité, sans géocodage externe. Utilisez les coordonnées du lieu de culte pour un positionnement précis. Vous pouvez cliquer sur la carte ou utiliser la position de votre appareil si vous êtes sur place. Les coordonnées publiées sont publiques.
+
+Les fichiers CSV acceptent les colonnes facultatives `latitude` et `longitude` en degrés décimaux. Utilisez un point-virgule comme séparateur si les décimales sont écrites avec des virgules. Les brouillons peuvent rester sans emplacement. Pour publier, indiquez une localité reconnue ou les deux coordonnées GPS. Si plusieurs fiches sont proches, leur repère affiche un nombre et ouvre la liste des églises.
+
+Sur l’accueil, le bouton **Carte** donne accès à la carte sans attendre le survol de l’Afrique. La carte permanente de l’annuaire suit la recherche et le filtre régional. Les bannières défilent toutes les six secondes avec les trois premières actions à la une. Le deuxième diaporama présente les actions avec image. Les commandes permettent de suspendre la lecture automatique.
+
+Sources géographiques et licences dans `public/assets/licenses/ci.txt`. Le répertoire local des villes provient de GeoNames et les contours simplifiés de Natural Earth. Les traits intérieurs sont illustratifs.

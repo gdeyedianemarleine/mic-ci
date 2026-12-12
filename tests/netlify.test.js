@@ -44,6 +44,14 @@ test('Netlify conserve les sessions, les fiches et les images privées et détec
   assert.equal(login.statusCode,200);
   cookie=(login.headers['set-cookie'] || login.multiValueHeaders['set-cookie'][0]).split(';')[0];
   assert.equal((await call('/api/admin')).statusCode,200);
+  const churches='/api/admin/content/churches';
+  assert.equal((await call(churches,{title:'Église A',city:'Man',status:'published'})).statusCode,201);
+  assert.equal((await call(churches,{title:'Église B',city:'Man',status:'draft'})).statusCode,201);
+  assert.equal((await call(churches,{title:'Église C',city:'Ville inconnue XYZ',status:'published'})).statusCode,400);
+  const visible=JSON.parse((await call('/api/site',undefined,false)).body).churches;
+  assert.equal(visible.length,1);
+  assert.equal(visible[0].position.approximate,true);
+  assert.equal(visible[0].position.name,'Man');
   const form=new FormData();
   const gif='R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
   form.append('image',new Blob([Buffer.from(gif,'base64')],{type:'image/gif'}),'image.gif');

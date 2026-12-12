@@ -1,3 +1,5 @@
+import places from './public/assets/cities-ci.json' with {type:'json'};
+import {locate} from './public/locations.js';
 import { normalizeLayout } from './public/layout.js';
 import express from 'express';
 import multer from 'multer';
@@ -194,6 +196,7 @@ export function createApplication({directory,store,onPhoto}) {
   }
   app.get('/api/site',(_req,res) => {
     const published = Object.fromEntries(Object.keys(fields).filter(k=>k!=='posts').map(kind=>[kind,list(kind).filter(row=>row.status==='published')]));
+    for(const entry of published.churches)entry.position=locate(entry,places);
     res.json({settings:settings(),categories,...published});
   });
   app.get('/api/session',(req,res) => {
@@ -332,6 +335,7 @@ export function createApplication({directory,store,onPhoto}) {
       .run(entry.slug,serialized,previous.id);
   }
   function storeContent(res,kind,entry,previous,expectedVersion) {
+    if(kind==='churches'&&entry.status==='published'&&!locate(entry,places))return fail(res,400,'Indiquez une ville reconnue ou placez l’église sur la carte avant publication.');
     if (previous && expectedVersion!==undefined && expectedVersion!==previous.version) {
       return fail(res,409,'Ce contenu a été modifié depuis l’ouverture de l’éditeur. Copiez vos changements puis rechargez la page.');
     }
@@ -370,6 +374,7 @@ export function createApplication({directory,store,onPhoto}) {
       else if (type==='order') entry[key]=value!=null && value!=='' && Number.isInteger(Number(value)) ? Math.min(99999,Math.max(0,Number(value))) : null;
       else entry[key]=plain(value,type==='area'?20000:254);
     }
+    if(kind==='churches'&&(entry.latitude||entry.longitude)&&!locate(entry,places))return {error:'Saisissez une latitude et une longitude valides en Côte d’Ivoire.'};
     if(kind==='galleries' && body.video && !entry.video.startsWith('https://'))return {error:'Utilisez un lien vidéo HTTPS.'};
     if (kind==='pages') {
       const layout=body.layout===undefined && previous ? JSON.parse(previous.payload).layout : body.layout;
@@ -497,6 +502,12 @@ export function createApplication({directory,store,onPhoto}) {
         items.some(item=>!Number.isSafeInteger(item?.id) || !Number.isSafeInteger(item?.version) || typeof item?.slug!=='string') ||
         new Set(items.map(item=>item.id)).size!==items.length) {
       return fail(res,400,`Sélectionnez de 1 à ${directoryLimit} fiches distinctes.`);
+    }
+    if(kind==='churches'){
+      for(const item of items){
+        const row=findContent.get(kind,item.id);
+        if(row&&!locate(JSON.parse(row.payload),places))return fail(res,400,'Localisez « '+JSON.parse(row.payload).title+' » avant de publier la sélection.');
+      }
     }
     const changed=transaction(()=>{
       const rows=[];

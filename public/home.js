@@ -1,3 +1,4 @@
+import {drawChurches,mapMarkup,networkMap} from './church-map.js';
 import {mountGlobe} from './globe.js';
 import {esc} from './blocks.js';
 
@@ -74,11 +75,18 @@ export function homepage({page,site,showPublic,getPage,icon,textBlock,safeContac
   }).join('');
   const body=`<div class="mh-home">
   <section class="mh-space"><div class="globe mh-world"><canvas tabindex="0" aria-label="Globe animé. Flèches pour tourner, espace pour suspendre."></canvas>
-    <div class="mh-control"><button data-toggle-globe aria-label="Pause">${icon('pause')}${icon('circle-play')}</button><button data-reset-globe aria-label="Recentrer sur l’Afrique">${icon('rotate-ccw')}</button></div></div>
-    <div class="mh-width mh-title"><div class="mh-kicker">${esc(page.eyebrow)}</div>
+    ${network?mapMarkup(true):''}<div class="mh-control">${network?'<button type="button" data-country>'+icon('map')+' '+tr('Carte','Map','지도')+'</button>':''}<button data-toggle-globe aria-label="Pause">${icon('pause')}${icon('circle-play')}</button><button data-reset-globe aria-label="Recentrer sur l’Afrique">${icon('rotate-ccw')}</button></div></div>
+    <div class="mh-width mh-title"><div class="mh-story"><div class="mh-kicker">${esc(page.eyebrow)}</div>
       <h1>${esc(tr(s.heroTitle+' '+s.heroAccent,'One faith that unites. One mission that transforms.','하나로 모으는 믿음, 세상을 변화시키는 선교.'))}</h1>
       <p>${esc(tr(page.intro||s.heroText,'Serving God and communities through faith, education and solidarity across Côte d’Ivoire.','코트디부아르 전역에서 신앙과 교육, 나눔을 통해 하나님과 지역사회를 섬깁니다.'))}</p>
       <div class="mh-buttons">${network?'<a href="/eglises">'+esc(tr(s.secondaryCta,'Find a church','교회 찾기'))+'</a>':''}${mission?'<a href="#mission">'+esc(tr(s.primaryCta,'Our mission','선교 소개'))+'</a>':''}</div>
+      </div>
+      ${cards.slice(0,3).map(a=>`<div class="mh-story" inert><div class="mh-kicker">${esc(s.shortName)} &nbsp; / &nbsp; ${esc(a.category)}</div>
+        <h1>${esc(a.title)}</h1><p>${esc(a.intro)}</p><div class="mh-buttons"><a href="${actionUrl(a)}">${tr('Découvrir','Explore','더 보기')} →</a>
+        <a href="#actions">${label.actions}</a></div></div>`).join('')}
+      ${cards.length?`<div class="mh-steps"><button data-turn="-1" aria-label="Bannière précédente">${icon('chevron-left')}</button>
+        ${[page,...cards.slice(0,3)].map((a,i)=>'<button data-story="'+i+'" aria-label="'+esc(a.title)+'"></button>').join('')}
+        <button data-turn="1" aria-label="Bannière suivante">${icon('chevron-right')}</button><button data-freeze aria-label="Pause des bannières">${icon('pause')}</button></div>`:''}
     </div>
   </section>
   ${mission?section('mission',tr('Notre mission et nos engagements','Our mission and commitments','우리의 사명과 헌신'),`
@@ -95,7 +103,7 @@ export function homepage({page,site,showPublic,getPage,icon,textBlock,safeContac
   ${mission?section('apropos',s.name,`<div class="mh-about"><div>${textBlock(mission.body)}<a class="mh-link" href="/mission">${esc(mission.title)} →</a></div><div>${info(s.country,s.networkTitle)}${info(s.featuredTitle,s.featuredText)}</div></div>`):''}
   ${s.presidentText?section('message',s.presidentTitle||label.message,'<div class="mh-message">'+(s.presidentPhoto?'<img src="'+esc(s.presidentPhoto)+'" alt="">':'')+'<div>'+textBlock(s.presidentText)+'<h3>'+esc(s.presidentName)+'</h3></div></div>',true):''}
   ${s.faculty?section('professeurs',label.professeurs,'<div class="mh-roster">'+roster(s.faculty,false)+'</div>'):''}
-  ${network?section('reseau',s.networkTitle,`<p>${esc(s.networkText)}</p><div class="mh-roster">${site.churches.slice(0,24).map(c=>'<a href="/eglises/'+encodeURIComponent(c.slug)+'">'+info(c.title,c.city)+'</a>').join('')}</div><a class="mh-link" href="/eglises">${esc(s.secondaryCta)} →</a>`,false,s.networkLabel):''}
+  ${network?section('reseau',s.networkTitle,`<p>${esc(s.networkText)}</p>${networkMap(site.churches)}<div class="mh-roster">${site.churches.slice(0,24).map(c=>'<a href="/eglises/'+encodeURIComponent(c.slug)+'">'+info(c.title,c.city)+'</a>').join('')}</div><a class="mh-link" href="/eglises">${esc(s.secondaryCta)} →</a>`,false,s.networkLabel):''}
   ${s.faith?section('foi',label.foi,textBlock(s.faith),true):''}
   ${s.leaders?section('direction',label.direction,'<div class="mh-roster mh-team">'+roster(s.leaders,true)+'</div>',true):''}
   <div class="mh-verse"><div class="mh-kicker">${esc(s.shortName)}</div><q>${esc(s.motto||s.heroTitle+' '+s.heroAccent)}</q></div>
@@ -103,7 +111,11 @@ export function homepage({page,site,showPublic,getPage,icon,textBlock,safeContac
   </div>`;
   showPublic(body,page.metaTitle||'',{header,footer});
   const root=document.querySelector('.mh-home');
+  if(network)for(const map of root.querySelectorAll('.ci-map')){
+    drawChurches(map,site.churches);
+  }
   mountGlobe(root.querySelector('.mh-world'));
+  if(cards.length)wireStories(root.querySelector('.mh-title'),icon);
   document.querySelector('.mh-head nav').onclick=()=>{const b=document.querySelector('.menu-button');if(b.getAttribute('aria-expanded')==='true')b.click()};
   if(slides.length>1)wireSlides(root.querySelector('.mh-show'));
   if(photos.length)wireGallery(root,photos,tr);
@@ -125,6 +137,29 @@ export function homepage({page,site,showPublic,getPage,icon,textBlock,safeContac
   if(location.hash)requestAnimationFrame(()=>document.getElementById(location.hash.slice(1))?.scrollIntoView());
 }
 
+function wireStories(box,icon){
+  const slides=[...box.querySelectorAll('.mh-story')],buttons=[...box.querySelectorAll('[data-story]')];
+  const pause=box.querySelector('[data-freeze]');
+  let index=0,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function show(n){
+    index=(n+slides.length)%slides.length;
+    slides.forEach((slide,i)=>{slide.inert=index!==i;buttons[i].setAttribute('aria-pressed',String(index===i))});
+    pause.innerHTML=icon(playing?'pause':'circle-play');
+    pause.setAttribute('aria-label',playing?'Pause des bannières':'Lire les bannières');
+  }
+  box.querySelector('.mh-steps').onclick=e=>{
+    const b=e.target.closest('button');if(!b)return;
+    playing=b===pause?!playing:false;
+    show(b.dataset.story!==undefined?Number(b.dataset.story):index+Number(b.dataset.turn||0));
+  };
+  let start;
+  box.ontouchstart=e=>{start=e.touches[0].clientX};
+  box.ontouchend=e=>{const d=e.changedTouches[0].clientX-start;if(Math.abs(d)>55){playing=false;show(index+Math.sign(d))}};
+  show(0);
+  setInterval(()=>{
+    if(playing&&!document.hidden&&!box.querySelector('.mh-story:focus-within,.mh-story a:hover')&&box.getBoundingClientRect().bottom>0)show(index+1);
+  },6000);
+}
 function wireSlides(box){
   const slides=[...box.querySelectorAll('.mh-slide')],dots=[...box.querySelectorAll('[data-to]')];
   const stop=box.querySelector('[data-stop]');
@@ -143,7 +178,7 @@ function wireSlides(box){
   box.ontouchstart=e=>{start=e.touches[0].clientX};
   box.ontouchend=e=>{const d=e.changedTouches[0].clientX-start;if(Math.abs(d)>55){playing=false;show(index-Math.sign(d))}};
   show(0);
-  setInterval(()=>{if(playing&&!document.hidden&&!box.matches(':hover,:focus-within'))show(index+1)},6000);
+  setInterval(()=>{if(playing&&!document.hidden&&!box.matches(':hover')&&!box.querySelector('.mh-slide:focus-within'))show(index+1)},6000);
 }
 function wireGallery(root,photos,tr){
   const dialog=root.querySelector('dialog'),grid=root.querySelector('.mh-photos'),more=root.querySelector('.mh-more');

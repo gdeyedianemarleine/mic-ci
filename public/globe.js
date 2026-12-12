@@ -21,6 +21,17 @@ export async function mountGlobe(root){
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   const proj=geoOrthographic().precision(.7);
   const trace=geoPath(proj,ctx),grid=geoGraticule10();
+  const map=root.querySelector('.ci-fly');
+  let focused=false;
+  function focusMap(on){
+    if(!map||focused===on)return;
+    focused=on;
+    root.querySelector('[data-country]').setAttribute('aria-pressed',String(on));
+    root.classList.toggle('ci-close',on);
+    map.inert=!on;
+    if(!on)map.querySelector('.ci-popup').hidden=true;
+  }
+  if(map)map.inert=true;
   const data=await fetch('/assets/countries.json').then(r=>r.json());
   const countries=data.map(([id,shape])=>[id===384?2:africa.has(id)?1:0,shape]);
   const stars=Array.from({length:230},()=>[Math.random(),Math.random(),.25+Math.random()*1.25,Math.random()*6.28,.5+Math.random()*1.6]);
@@ -39,6 +50,8 @@ export async function mountGlobe(root){
   }
   function draw(){
     const {scale,lon,lat,gold,opacity}=flight(time);
+    const phase=time%24;
+    focusMap(phase>=10&&phase<17&&!offset&&!tilt);
     ctx.clearRect(0,0,width,height);
     const spread=1+(opacity>0?.22*scale:0);
     for(const [u,v,size,phase,speed] of stars){
@@ -60,7 +73,7 @@ export async function mountGlobe(root){
     }
     ctx.lineWidth=1.6;
     circle(x,y,r,gradient(r,-.35,-.4,.25,1.04,[[0,'#02081800'],[1,'#02081873']]),'#8cbeff8c');
-    if(gold>.35){
+    if(gold>.35&&!focused){
       const city=proj([-4.02,5.35]),pulse=time*1.4%1;
       const strength=opacity*clamp((gold-.35)/.4);
       if(Math.cos((lon-offset+4.02)*Math.PI/180)>0){
@@ -75,8 +88,8 @@ export async function mountGlobe(root){
     width=root.clientWidth;height=root.clientHeight;
     const ratio=Math.min(devicePixelRatio,2);
     canvas.width=width*ratio;canvas.height=height*ratio;ctx.setTransform(ratio,0,0,ratio,0,0);
-    small=width<900;x=width*(small?.5:.73);y=height*(small?.66:.52);
-    radius=small?Math.min(.62*width,.5*height):Math.min(.27*width,.46*height);
+    small=width<=900;x=width*(small?.5:.74);y=height*.5;
+    radius=small?Math.min(.44*width,.43*height):Math.min(.27*width,.46*height);
     draw();
   }
   function tick(now){
@@ -90,12 +103,25 @@ export async function mountGlobe(root){
     cancelAnimationFrame(frame);last=0;
     pause.setAttribute('aria-pressed',String(!playing));
     pause.setAttribute('aria-label',playing?'Pause':'Lecture');
+
     if(playing&&visible&&!document.hidden)frame=requestAnimationFrame(tick);
     else draw();
   }
-  function toggle(){playing=!playing;offset=tilt=0;sync()}
+  function toggle(){
+    if(!playing&&focused)time=17;
+    playing=!playing;offset=tilt=0;sync();
+  }
+  if(map){
+    const reveal=()=>{time=12;offset=tilt=0;playing=false;sync()};
+    map.addEventListener('mapfocus',reveal);
+    map.addEventListener('focusin',reveal);
+    root.querySelector('[data-country]').onclick=()=>{
+      if(focused&&!playing){time=9;sync()}
+      else reveal();
+    };
+  }
   pause.onclick=toggle;
-  root.querySelector('[data-reset-globe]').onclick=()=>{time=12;offset=tilt=0;playing=false;sync()};
+  root.querySelector('[data-reset-globe]').onclick=()=>{time=9;offset=tilt=0;playing=false;sync()};
   canvas.onpointerdown=e=>{
     if(e.button!==0)return;
     if(flight(time).scale<.75)time=12;

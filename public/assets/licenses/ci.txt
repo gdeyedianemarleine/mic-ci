@@ -1,0 +1,6 @@
+City centres in cities-ci.json © GeoNames, CC BY 4.0
+https://www.geonames.org/ · https://creativecommons.org/licenses/by/4.0/
+Source https://download.geonames.org/export/dump/CI.zip
+Filtered to inhabited places and normalised for local search. Positions are approximate.
+National outline and illustrative geographic subdivisions derived from Natural Earth 1:10m (public domain), via world-atlas and natural-earth-vector. Internal lines are for orientation only, not current administrative boundaries.
+https://www.naturalearthdata.com/
