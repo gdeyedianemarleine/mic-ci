@@ -38,3 +38,13 @@ test('Les sept localités MIC-CI restent distinctes et approximatives sans GPS',
   assert.equal(points[5].name,'Akékoua');
   assert.equal(points[6].name,'Bébakoua');
 });
+
+test('Les deux annuaires acceptent une couverture et plusieurs photos',()=>{
+  for(const kind of ['churches','schools']){
+    assert.match(directoryTemplate(kind),/photo;/);
+    assert.match(directoryTemplate(kind),/photos;/);
+    const rows=parseDirectoryCsv(kind,Buffer.from('nom;type;photo;photos\nSite;Primaire;a.webp;b.webp|c.webp'.replace(kind==='churches'?/;type|;Primaire/g:/^$/g,'')),s=>s);
+    assert.equal(rows[0].values.cover,'a.webp');
+    assert.equal(rows[0].values.images,'b.webp|c.webp');
+  }
+});
