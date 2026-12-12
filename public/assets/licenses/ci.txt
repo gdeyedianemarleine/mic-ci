@@ -4,3 +4,6 @@ Source https://download.geonames.org/export/dump/CI.zip
 Filtered to inhabited places and normalised for local search. Positions are approximate.
 National outline and illustrative geographic subdivisions derived from Natural Earth 1:10m (public domain), via world-atlas and natural-earth-vector. Internal lines are for orientation only, not current administrative boundaries.
 https://www.naturalearthdata.com/
+Plateau Dokui location and Akékoi alias checked against © OpenStreetMap contributors via Nominatim, ODbL.
+https://www.openstreetmap.org/copyright
+Bébakoi and Atiékoi spelling variants correspond to GeoNames 2595312 and 2292601.

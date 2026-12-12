@@ -74,8 +74,8 @@ export function homepage({page,site,showPublic,getPage,icon,textBlock,safeContac
     return '<div>'+(photo?'<img loading="lazy" src="'+esc(src)+'" alt="">':'')+'<h3>'+esc(name)+'</h3><p>'+esc(role)+'</p></div>';
   }).join('');
   const body=`<div class="mh-home">
-  <section class="mh-space"><div class="globe mh-world"><canvas tabindex="0" aria-label="Globe animé. Flèches pour tourner, espace pour suspendre."></canvas>
-    ${network?mapMarkup(true):''}<div class="mh-control">${network?'<button type="button" data-country>'+icon('map')+' '+tr('Carte','Map','지도')+'</button>':''}<button data-toggle-globe aria-label="Pause">${icon('pause')}${icon('circle-play')}</button><button data-reset-globe aria-label="Recentrer sur l’Afrique">${icon('rotate-ccw')}</button></div></div>
+  <section class="mh-space"><div class="globe mh-world"><canvas tabindex="0" aria-label="Globe animé. Flèches pour tourner. Défilement automatique."></canvas>
+    ${network?mapMarkup(true):''}</div>
     <div class="mh-width mh-title"><div class="mh-story"><div class="mh-kicker">${esc(page.eyebrow)}</div>
       <h1>${esc(tr(s.heroTitle+' '+s.heroAccent,'One faith that unites. One mission that transforms.','하나로 모으는 믿음, 세상을 변화시키는 선교.'))}</h1>
       <p>${esc(tr(page.intro||s.heroText,'Serving God and communities through faith, education and solidarity across Côte d’Ivoire.','코트디부아르 전역에서 신앙과 교육, 나눔을 통해 하나님과 지역사회를 섬깁니다.'))}</p>
@@ -86,7 +86,7 @@ export function homepage({page,site,showPublic,getPage,icon,textBlock,safeContac
         <a href="#actions">${label.actions}</a></div></div>`).join('')}
       ${cards.length?`<div class="mh-steps"><button data-turn="-1" aria-label="Bannière précédente">${icon('chevron-left')}</button>
         ${[page,...cards.slice(0,3)].map((a,i)=>'<button data-story="'+i+'" aria-label="'+esc(a.title)+'"></button>').join('')}
-        <button data-turn="1" aria-label="Bannière suivante">${icon('chevron-right')}</button><button data-freeze aria-label="Pause des bannières">${icon('pause')}</button></div>`:''}
+        <button data-turn="1" aria-label="Bannière suivante">${icon('chevron-right')}</button></div>`:''}
     </div>
   </section>
   ${mission?section('mission',tr('Notre mission et nos engagements','Our mission and commitments','우리의 사명과 헌신'),`
@@ -139,17 +139,16 @@ export function homepage({page,site,showPublic,getPage,icon,textBlock,safeContac
 
 function wireStories(box,icon){
   const slides=[...box.querySelectorAll('.mh-story')],buttons=[...box.querySelectorAll('[data-story]')];
-  const pause=box.querySelector('[data-freeze]');
+
   let index=0,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches;
   function show(n){
     index=(n+slides.length)%slides.length;
     slides.forEach((slide,i)=>{slide.inert=index!==i;buttons[i].setAttribute('aria-pressed',String(index===i))});
-    pause.innerHTML=icon(playing?'pause':'circle-play');
-    pause.setAttribute('aria-label',playing?'Pause des bannières':'Lire les bannières');
+
   }
   box.querySelector('.mh-steps').onclick=e=>{
     const b=e.target.closest('button');if(!b)return;
-    playing=b===pause?!playing:false;
+    playing=false;
     show(b.dataset.story!==undefined?Number(b.dataset.story):index+Number(b.dataset.turn||0));
   };
   let start;

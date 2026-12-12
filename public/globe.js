@@ -26,7 +26,7 @@ export async function mountGlobe(root){
   function focusMap(on){
     if(!map||focused===on)return;
     focused=on;
-    root.querySelector('[data-country]').setAttribute('aria-pressed',String(on));
+
     root.classList.toggle('ci-close',on);
     map.inert=!on;
     if(!on)map.querySelector('.ci-popup').hidden=true;
@@ -37,7 +37,8 @@ export async function mountGlobe(root){
   const stars=Array.from({length:230},()=>[Math.random(),Math.random(),.25+Math.random()*1.25,Math.random()*6.28,.5+Math.random()*1.6]);
   let width,height,x,y,radius,small,visible=true,playing=!motion.matches;
   let time=playing?0:12,last=0,frame,offset=0,tilt=0,drag;
-  const pause=root.querySelector('[data-toggle-globe]');
+  const tour=map?.tour;
+  let resume;
   function circle(a,b,r,fill,line){
     ctx.beginPath();ctx.arc(a,b,r,0,2*Math.PI);
     if(fill){ctx.fillStyle=fill;ctx.fill()}
@@ -49,9 +50,13 @@ export async function mountGlobe(root){
     return g;
   }
   function draw(){
-    const {scale,lon,lat,gold,opacity}=flight(time);
-    const phase=time%24;
-    focusMap(phase>=10&&phase<17&&!offset&&!tilt);
+    const span=tour?.duration||7;
+    const phase=time%(17+span);
+    const inMap=phase>=10&&phase<10+span;
+    const travel=phase<10?phase:inMap?10+7*(phase-10)/span:phase-span+7;
+    const {scale,lon,lat,gold,opacity}=flight(travel);
+    focusMap(inMap&&!offset&&!tilt);
+    if(focused)tour?.paint(phase-10);
     ctx.clearRect(0,0,width,height);
     const spread=1+(opacity>0?.22*scale:0);
     for(const [u,v,size,phase,speed] of stars){
@@ -94,37 +99,41 @@ export async function mountGlobe(root){
   }
   function tick(now){
     if(now-last>=(small?32:15)){
-      if(last)time+=(now-last)/1000;
+      if(last)time+=Math.min(.1,(now-last)/1000);
       last=now;draw();
     }
     frame=requestAnimationFrame(tick);
   }
   function sync(){
     cancelAnimationFrame(frame);last=0;
-    pause.setAttribute('aria-pressed',String(!playing));
-    pause.setAttribute('aria-label',playing?'Pause':'Lecture');
-
     if(playing&&visible&&!document.hidden)frame=requestAnimationFrame(tick);
     else draw();
   }
-  function toggle(){
-    if(!playing&&focused)time=17;
-    playing=!playing;offset=tilt=0;sync();
+  function continueAfter(ms){
+    clearTimeout(resume);
+    resume=setTimeout(()=>{
+      if(drag||motion.matches)return;
+      offset=tilt=0;playing=true;sync();
+    },ms);
   }
   if(map){
-    const reveal=()=>{time=12;offset=tilt=0;playing=false;sync()};
-    map.addEventListener('mapfocus',reveal);
-    map.addEventListener('focusin',reveal);
-    root.querySelector('[data-country]').onclick=()=>{
-      if(focused&&!playing){time=9;sync()}
-      else reveal();
+    const pick=()=>{
+      if(!tour)return;
+      const begin=performance.now(),phase=time%(17+tour.duration)-10;
+      playing=false;sync();clearTimeout(resume);
+      function animate(now){
+        if(!tour.selected)return;
+        tour.paint(phase+(now-begin)/1000);
+        if(now-begin<1600)requestAnimationFrame(animate);
+      }
+      requestAnimationFrame(animate);
     };
+    map.addEventListener('mapfocus',pick);
+    map.addEventListener('mapclose',()=>continueAfter(300));
   }
-  pause.onclick=toggle;
-  root.querySelector('[data-reset-globe]').onclick=()=>{time=9;offset=tilt=0;playing=false;sync()};
   canvas.onpointerdown=e=>{
     if(e.button!==0)return;
-    if(flight(time).scale<.75)time=12;
+    if(!focused)time=9;
     playing=false;sync();canvas.setPointerCapture(e.pointerId);
     drag={x:e.clientX,y:e.clientY,offset,tilt};
   };
@@ -133,11 +142,11 @@ export async function mountGlobe(root){
     offset=drag.offset+(e.clientX-drag.x)*90/radius;
     tilt=Math.max(-65,Math.min(65,drag.tilt-(e.clientY-drag.y)*90/radius));draw();
   };
-  canvas.onlostpointercapture=()=>{drag=null};
+  canvas.onlostpointercapture=()=>{drag=null;continueAfter(1600)};
   canvas.onkeydown=e=>{
-    if(e.key===' '){e.preventDefault();toggle();return}
+
     if(!e.key.startsWith('Arrow'))return;
-    e.preventDefault();playing=false;time=12;
+    e.preventDefault();playing=false;time=9;continueAfter(1600);
     offset+=({ArrowLeft:-10,ArrowRight:10}[e.key]||0);
     tilt=Math.max(-65,Math.min(65,tilt+({ArrowUp:10,ArrowDown:-10}[e.key]||0)));sync();
   };
@@ -146,4 +155,5 @@ export async function mountGlobe(root){
   new ResizeObserver(size).observe(root);
   new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync()}).observe(root);
   size();sync();
+  if(tour)new ResizeObserver(()=>{if(focused)draw()}).observe(map);
 }

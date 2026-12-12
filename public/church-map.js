@@ -1,3 +1,4 @@
+import {buildScene} from './chapels.js';
 import {outline,project,locate,keyFor,inside} from './locations.js';
 import {esc} from './blocks.js';
 
@@ -21,7 +22,7 @@ function chart(){
 }
 export function mapMarkup(hero=false){
   return `<div class="ci-map ${hero?'ci-fly':'ci-static'}" aria-label="Carte des églises en Côte d’Ivoire" role="region">
-    ${chart()}<span class="ci-caption"></span>
+    <div class="ci-stage"><canvas class="ci-model" aria-hidden="true"></canvas><div class="ci-hits"></div></div><span class="ci-caption"></span>
     <div class="ci-popup" hidden><button type="button" aria-label="Fermer la liste">×</button><div></div></div>
   </div>`;
 }
@@ -29,55 +30,17 @@ function pinAt(node,x,y){
   node.style.left=(x/8)+'%';node.style.top=(y/8)+'%';
 }
 export function drawChurches(root,entries){
-  root.entriesOnMap=entries;
-  if(!root.watchSize){
-    let previousWidth=root.querySelector('.ci-chart').clientWidth;
-    root.watchSize=new ResizeObserver(()=>{
-      const width=root.querySelector('.ci-chart').clientWidth;
-      if(width!==previousWidth){previousWidth=width;drawChurches(root,root.entriesOnMap)}
-    });
-    root.watchSize.observe(root);
-  }
-  const pins=root.querySelector('.ci-pins'),popup=root.querySelector('.ci-popup');
-  const located=entries.filter(e=>e.position);
-  const groups=[];
-  const threshold=800*32/(root.querySelector('.ci-chart').clientWidth||400);
-  for(const entry of located){
-    const [x,y]=project(entry.position.lat,entry.position.lon);
-    const group=groups.find(g=>Math.hypot(g.x-x,g.y-y)<threshold);
-    if(group)group.items.push(entry);
-    else groups.push({x,y,items:[entry]});
-  }
-  const caption=root.querySelector('.ci-caption');
-  caption.textContent='Côte d’Ivoire'+(located.length?'  ·  '+located.length+' église'+(located.length===1?'':'s'):'');
-  popup.hidden=true;
-  pins.replaceChildren();
-  for(const [i,{x,y,items}] of groups.entries()){
-    const marker=document.createElement('button');
-    marker.type='button';marker.className='ci-marker';
-    const label=items.length>1?items.length+' églises · '+[...new Set(items.map(e=>e.city).filter(Boolean))].slice(0,3).join(', '):items[0].title;
-    marker.setAttribute('aria-label',label);marker.title=label;
-    marker.textContent=items.length>1?String(items.length):'';
-    marker.style.setProperty('--delay',Math.min(i*85,1400)+'ms');
-    pinAt(marker,x,y);
-    marker.onclick=()=>{
-      root.dispatchEvent(new Event('mapfocus'));
-      popup.querySelector('div').innerHTML=items.map(e=>`<a href="/eglises/${encodeURIComponent(e.slug)}"><b>${esc(e.title)} ↗</b><small>${e.city?esc(e.city)+' · ':''}${e.position.approximate?'Centre de la localité · position approximative':'Coordonnées GPS'}</small></a>`).join('');
-      popup.hidden=false;
-      popup.querySelector('button').focus({preventScroll:true});
-      popup.querySelector('button').onclick=()=>{popup.hidden=true;marker.focus({preventScroll:true})};
-    };
-    pins.append(marker);
-  }
-  root.onkeydown=e=>{if(e.key==='Escape'&&!popup.hidden)popup.querySelector('button').click()};
+  root.stopTour?.();
+  buildScene(root,entries);
 }
 export function networkMap(entries){
   return `<div class="ci-network">${mapMarkup()}
     <div class="ci-guide"><span>MIC-CI &nbsp; / &nbsp; CÔTE D’IVOIRE</span>
     <h3>${entries.length?'Explorer les églises':'Notre territoire'}</h3>
-    <p>${entries.length?'Sélectionnez une croix pour ouvrir la fiche d’une église. Un chiffre regroupe les églises proches.':'Les repères apparaîtront dès la publication des premières fiches.'}</p>
+    <p>${entries.length?'Sélectionnez une localité pour zoomer sur son église et consulter sa fiche.':'Les repères apparaîtront dès la publication des premières fiches.'}</p>
+    <div class="ci-index"></div>
     ${entries.some(e=>e.position?.approximate)?'<p>Les repères sans GPS indiquent le centre de la localité.</p>':''}
-    <small>Localités · <a href="https://www.geonames.org/">GeoNames</a> · <a href="/assets/licenses/ci.txt">Sources</a></small></div>
+    <small>Maquettes symboliques · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a> · <a href="https://www.geonames.org/">GeoNames</a> · <a href="/assets/licenses/ci.txt">Sources</a></small></div>
   </div>`;
 }
 export function editMap(form){

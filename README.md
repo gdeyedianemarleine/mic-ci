@@ -45,7 +45,7 @@ Le volume Docker `mic-ci-data` conserve la base SQLite et les photos télévers�
 
 ## Parcours
 
-- **/** — accueil, cartes d’activités et globe interactif. Le globe accepte la souris, le tactile et les touches fléchées. Il offre une pause et un bouton de recentrage.
+- **/** — accueil, cartes d’activités et globe interactif. Le globe accepte la souris, le tactile et les touches fléchées. La rotation automatique reprend après manipulation.
 - **/admin** — gestion des pages, du menu, des actions, des annuaires, des albums, de la médiathèque, des messages et des comptes. L’éditeur permet d’enregistrer un brouillon, d’en ouvrir l’aperçu privé, de publier le contenu et de restaurer une version antérieure. Les images téléversées deviennent publiques lorsqu’un contenu publié les utilise. La médiathèque permet de téléverser ou de retrouver des images indépendamment de l’éditeur.
 - **/reseau** — espace de publication privé pour les membres. Un administrateur crée les comptes et peut modérer les publications.
 - **/contact** — les messages sont enregistrés sous **Messages reçus** dans le tableau de bord.
@@ -73,7 +73,7 @@ Dans **Administration → Pages**, choisissez **Créer avec Studio** ou **Studio
 
 ## Accueil de la mission
 
-Le bandeau utilise les frontières de Natural Earth distribuées dans world-atlas, la projection orthographique de D3 et la police Source Serif 4. Les fichiers sont compilés localement avec `npm run build`. Le cycle dure 24 secondes. Le bouton de recentrage et le réglage système de réduction des animations permettent de voir l’Afrique à l’arrêt.
+Le bandeau utilise les frontières de Natural Earth distribuées dans world-atlas, la projection orthographique de D3 et la police Source Serif 4. Les fichiers sont compilés localement avec `npm run build`. La durée de la visite dépend du nombre d’églises. Le réglage système de réduction des animations affiche la carte sans défilement automatique.
 
 - Dans **Réglages → Présentation institutionnelle**, les champs laissés vides masquent les sections correspondantes. Indiquez un enseignant par ligne sous la forme `Nom | Matière` et un dirigeant sous la forme `Nom | Fonction | URL de la photo`.
 - Les actions illustrées alimentent le carrousel. Les actions à la une s’affichent en cartes. Les albums publiés peuvent comporter un lien HTTPS direct vers une vidéo MP4 ou WebM en plus des images.
@@ -83,8 +83,8 @@ Le bandeau utilise les frontières de Natural Earth distribuées dans world-atla
 
 Dans **Administration → Églises**, saisissez la ville et vérifiez la position proposée. Un repère de ville correspond au centre approximatif de la localité, sans géocodage externe. Utilisez les coordonnées du lieu de culte pour un positionnement précis. Vous pouvez cliquer sur la carte ou utiliser la position de votre appareil si vous êtes sur place. Les coordonnées publiées sont publiques.
 
-Les fichiers CSV acceptent les colonnes facultatives `latitude` et `longitude` en degrés décimaux. Utilisez un point-virgule comme séparateur si les décimales sont écrites avec des virgules. Les brouillons peuvent rester sans emplacement. Pour publier, indiquez une localité reconnue ou les deux coordonnées GPS. Si plusieurs fiches sont proches, leur repère affiche un nombre et ouvre la liste des églises.
+Les fichiers CSV acceptent les colonnes facultatives `latitude` et `longitude` en degrés décimaux. Utilisez un point-virgule comme séparateur si les décimales sont écrites avec des virgules. Les brouillons peuvent rester sans emplacement. Pour publier, indiquez une localité reconnue ou les deux coordonnées GPS. La scène 3D présente des maquettes symboliques et enchaîne les localités proches en gros plan. Les images ne reproduisent pas les bâtiments réels.
 
-Sur l’accueil, le bouton **Carte** donne accès à la carte sans attendre le survol de l’Afrique. La carte permanente de l’annuaire suit la recherche et le filtre régional. Les bannières défilent toutes les six secondes avec les trois premières actions à la une. Le deuxième diaporama présente les actions avec image. Les commandes permettent de suspendre la lecture automatique.
+La carte s’affiche automatiquement après le survol de l’Afrique. Les localités dans la rubrique Églises permettent de choisir le point de vue. La carte permanente de l’annuaire suit la recherche et le filtre régional. Les bannières défilent toutes les six secondes avec les trois premières actions à la une. Le deuxième diaporama présente les actions avec image.
 
 Sources géographiques et licences dans `public/assets/licenses/ci.txt`. Le répertoire local des villes provient de GeoNames et les contours simplifiés de Natural Earth. Les traits intérieurs sont illustratifs.

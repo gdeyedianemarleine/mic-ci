@@ -28,3 +28,13 @@ test('Import de coordonnées CSV avec virgule décimale et compatibilité des an
   const old=parseDirectoryCsv('churches',Buffer.from('nom;ville\nSite;Man'),slug);
   assert.equal(locate(old[0].values,places).approximate,true);
 });
+
+test('Les sept localités MIC-CI restent distinctes et approximatives sans GPS',()=>{
+  const names=['Atiekoi','Brofodoumé','Abobo Dokui','Man','Port-Bouët','Akekoi','Bébakoi'];
+  const points=names.map(city=>locate({city},places));
+  assert.ok(points.every(p=>p?.approximate));
+  assert.equal(new Set(points.map(p=>p.lat+','+p.lon)).size,7);
+  assert.equal(points[0].name,'Attiékoi');
+  assert.equal(points[5].name,'Akékoua');
+  assert.equal(points[6].name,'Bébakoua');
+});

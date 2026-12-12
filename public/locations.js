@@ -26,6 +26,9 @@ export function locate({latitude,longitude,city},places){
     return inside(lat,lon)?{lat,lon,approximate:false}:null;
   }
   const key=keyFor(city);
+  if(key==='abobodokui'||key==='plateaudokui')return {name:'Plateau Dokui',lat:5.3961725,lon:-4.0009567,approximate:true};
+  const aliases={atiekoi:'attiekoi',bebakoi:'bebakoua',akekoi:'akekoua'};
+  if(Object.hasOwn(aliases,key))return locate({city:aliases[key]},places);
   if(!Object.hasOwn(places,key))return null;
   const [name,lat,lon]=places[key];
   return inside(lat,lon)?{lat,lon,approximate:true,name}:null;
