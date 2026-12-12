@@ -1,0 +1,18 @@
+[build]
+  command = "npm run build"
+  publish = "public"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+[functions]
+  node_bundler = "esbuild"
+  included_files = ["public/index.html", "public/assets/**", "!.netlify/**", "!data/**", "!.git/**", "!tests/**", "!.env*", "!**/*.sqlite*", "!**/uploads/**", "!**/.netlify/blobs-serve/**"]
+  external_node_modules = ["express", "multer", "serverless-http", "@netlify/blobs"]
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Content-Security-Policy = "default-src 'self'; img-src 'self' https: http: data:; style-src 'self'; script-src 'self'; font-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'; object-src 'none'"

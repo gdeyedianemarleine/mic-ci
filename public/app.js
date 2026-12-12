@@ -516,6 +516,10 @@ function renderEditorInput([key,label,type],item,kind) {
 async function uploadImages(files,onUpload) {
   const errors=[];
   for (const file of files) {
+    if (file.size>(adminData.photoLimit || 8)*1024*1024) {
+      errors.push(`${file.name} · Maximum ${adminData.photoLimit || 8} Mo par image.`);
+      continue;
+    }
     const body=new FormData();
     body.append('image',file);
     let uploaded;
@@ -591,7 +595,7 @@ const mediaCard=asset=>`<article class="panel media-tile" data-searchable="${esc
   <div><strong>${esc(asset.title)}</strong><a class="text-link" href="${esc(asset.url)}" target="_blank" rel="noopener">Ouvrir l’image ${icon('arrow-up-right')}</a></div></article>`;
 function adminMedia() {
   showAdmin('Médiathèque',`<form id="media-upload" class="form panel editor-panel">
-    <h2>Ajouter des images</h2><label>Images à téléverser<input name="files" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple required><small>JPEG, PNG, WebP ou GIF. Maximum 8 Mo par fichier.</small></label>
+    <h2>Ajouter des images</h2><label>Images à téléverser<input name="files" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple required><small>JPEG, PNG, WebP ou GIF. Maximum ${adminData.photoLimit || 8} Mo par fichier.</small></label>
     ${submit('Téléverser','image-plus')}${statusBox()}</form>
     ${mediaSearch()}<div class="media-library" data-results>${adminData.media.map(mediaCard).join('')}</div>${noResults('Aucune image trouvée.')}`,'Retrouvez les images du site et réutilisez-les depuis l’éditeur.');
   wireFilters();

@@ -18,6 +18,17 @@ Travaillez dans le dépôt GitHub `gdeyedianemarleine/mic-ci`. Après `npm ci`, 
 
 La branche de déploiement est `main`. Après un push, lancez **Deploy** dans Coolify ou configurez le webhook GitHub de l’application pour le déploiement automatique. Gardez les secrets dans Coolify et les données du CMS sur le volume Docker.
 
+## Hébergement temporaire sur Netlify
+
+Importez le dépôt GitHub existant dans Netlify avec la branche `main`. La configuration `netlify.toml` publie les fichiers de `public` et déploie la fonction du CMS sous Node.js 24. Configurez ces deux variables dans le tableau de bord Netlify avant le premier démarrage, avec accès pour les fonctions en production.
+
+- `MIC_ADMIN_EMAIL` contient l’adresse de l’administrateur.
+- `MIC_ADMIN_PASSWORD` contient un mot de passe unique de 12 à 256 caractères.
+
+Après déploiement, ouvrez `/healthz` puis connectez-vous sur `/admin`. Le premier démarrage initialise la base avec les contenus de démonstration du dépôt. Une modification ultérieure du mot de passe se fait dans **Mon compte**. Avec l’intégration GitHub active, chaque push sur `main` déclenche une reconstruction du site.
+
+Netlify Blobs conserve un instantané SQLite par site et les photos dans des objets séparés. Chaque requête dynamique charge la base. Les écritures conditionnelles évitent qu’une modification concurrente en écrase une autre. Si le serveur signale un conflit, rechargez le contenu et réessayez. Les images sont limitées à 4 Mo chacune. Ce mode vise un usage provisoire à faible trafic. Surveillez les crédits et sauvegardez les données avant un changement de site ou d’hébergeur. Les déploiements de prévisualisation d’un même site partagent son stockage. Réservez ce site aux branches de confiance.
+
 ## Oracle Cloud Always Free
 
 Pour héberger Coolify et MIC-CI sur une VM, utilisez une instance Ampere A1 Flex dans la région principale du compte, avec Ubuntu 24.04 LTS ARM64. Une configuration de 2 OCPU, 6 Go de mémoire et 50 Go de disque convient à un premier déploiement. Vérifiez le quota disponible et le coût estimé de chaque ressource avant de valider la création. La capacité varie selon la région et Oracle peut récupérer les instances inactives. Prévoyez une sauvegarde hors de la VM. [Conditions et quotas Oracle](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm)

@@ -21,7 +21,7 @@ RUN install -d -o node -g node -m 0700 /app/data
 
 COPY --from=build --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/public ./public
-COPY --chown=node:node package.json server.js seed.js directory-csv.js ./
+COPY --chown=node:node package.json application.js server.js seed.js directory-csv.js ./
 
 USER node
 EXPOSE 3000

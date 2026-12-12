@@ -3,6 +3,7 @@
 !package.json
 !package-lock.json
 !server.js
+!application.js
 !seed.js
 !directory-csv.js
 !scripts/
