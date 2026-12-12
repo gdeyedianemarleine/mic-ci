@@ -159,7 +159,9 @@ export function createApplication({directory,store,onPhoto}) {
       AND element.key='images' AND EXISTS (SELECT 1 FROM json_each(element.value) WHERE value=:url)
     UNION ALL
     SELECT 1 FROM settings
-    WHERE key='site' AND (json_extract(value,'$.facebook')=:url OR json_extract(value,'$.youtube')=:url)
+    WHERE key='site' AND (json_extract(value,'$.facebook')=:url OR json_extract(value,'$.youtube')=:url
+      OR json_extract(value,'$.presidentPhoto')=:url
+      OR instr(json_extract(value,'$.leaders'),:url)>0)
     LIMIT 1
   `);
   const serveUpload=express.static(uploadsDir,{index:false,cacheControl:false});
@@ -271,7 +273,8 @@ export function createApplication({directory,store,onPhoto}) {
     const next=settings();
     for (const key of Object.keys(defaultSettings)) {
       if (!Object.hasOwn(req.body || {},key)) continue;
-      next[key]=['facebook','youtube'].includes(key) ? safeUrl(req.body[key]) : plain(req.body[key],1000);
+      next[key]=key==='presidentPhoto'?imageUrl(req.body[key]):['facebook','youtube'].includes(key) ? safeUrl(req.body[key]) : plain(req.body[key],['presidentText','faculty','faith','leaders'].includes(key)?20000:1000);
+      if(key==='presidentPhoto' && plain(req.body[key]) && !next[key])return fail(res,400,'Portrait invalide ou introuvable.');
     }
     if (!next.name || !next.shortName) return fail(res,400,'Le nom et le sigle de la mission sont requis.');
     if (next.email && !isEmail(next.email)) return fail(res,400,'L’adresse e-mail est invalide.');
@@ -367,6 +370,7 @@ export function createApplication({directory,store,onPhoto}) {
       else if (type==='order') entry[key]=value!=null && value!=='' && Number.isInteger(Number(value)) ? Math.min(99999,Math.max(0,Number(value))) : null;
       else entry[key]=plain(value,type==='area'?20000:254);
     }
+    if(kind==='galleries' && body.video && !entry.video.startsWith('https://'))return {error:'Utilisez un lien vidéo HTTPS.'};
     if (kind==='pages') {
       const layout=body.layout===undefined && previous ? JSON.parse(previous.payload).layout : body.layout;
       if (layout!=null) {

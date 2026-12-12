@@ -1,172 +1,123 @@
-const radians = Math.PI / 180;
-const landPromise = fetch('/assets/land.json').then(response=>response.json()).catch(()=>[]);
-const ivory = [-4.03,5.35];
-const korea = [126.98,37.56];
-const home = {longitude:34, latitude:13};
+import {geoOrthographic,geoPath,geoGraticule10} from './assets/cartography.js';
 
-export function mountGlobe(root) {
-  const canvas=root.querySelector('canvas');
-  const ctx=canvas.getContext('2d');
-  if (!ctx) return ()=>{};
-  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let {longitude,latitude}=home;
-  let anchor=home.longitude;
-  let points=[], width=0, height=0, scale=1, frame, start, time=0, playing=!reduced, pointer=null, visible=true;
-  const toggle=root.querySelector('[data-toggle-globe]');
-  const reset=root.querySelector('[data-reset-globe]');
-  const tags=[[ivory,root.querySelector('.globe-tag-ivory')],[korea,root.querySelector('.globe-tag-korea')]];
-  const controller=new AbortController();
-  const options={signal:controller.signal};
-  function resize() {
-    const box=canvas.getBoundingClientRect();
-    scale=Math.min(devicePixelRatio,2);
-    width=box.width;
-    height=box.height;
-    canvas.width=width*scale;
-    canvas.height=height*scale;
-    draw();
+const africa=new Set([12,24,72,108,120,132,140,148,174,175,178,180,204,226,231,232,262,266,270,288,324,384,404,426,430,434,450,454,466,478,480,504,508,516,562,566,624,638,646,654,678,686,690,694,706,710,716,728,729,732,748,768,788,800,818,834,854,894]);
+const clamp=x=>Math.min(1,Math.max(0,x));
+const ease=x=>x<.5?4*clamp(x)**3:1-4*(1-clamp(x))**3;
+export function flight(seconds){
+  const t=seconds%24;
+  if(t<9){
+    const remaining=(1-t/9)**3;
+    return {scale:1-.9*clamp(1-t/5.5)**3,lon:18-500*remaining,lat:4+20*remaining,
+      gold:ease((t-6.2)/2.4),opacity:clamp(t/1.2)};
   }
-  function draw() {
-    if (!width || !height) return;
-    ctx.setTransform(scale,0,0,scale,0,0);
+  if(t<17)return {scale:1,lon:18+.55*(t-9),lat:4+.8*Math.sin((t-9)/2),gold:1,opacity:1};
+  const departure=(t-17)/4.5,progress=ease(departure);
+  return {scale:1-.9*progress,lon:22.4+120*progress,lat:4+14*progress,
+    gold:1-ease(departure*1.6),opacity:1-ease((departure-.55)/.45)};
+}
+export async function mountGlobe(root){
+  const canvas=root.querySelector('canvas'),ctx=canvas.getContext('2d');
+  if(!ctx)return;
+  const motion=matchMedia('(prefers-reduced-motion: reduce)');
+  const proj=geoOrthographic().precision(.7);
+  const trace=geoPath(proj,ctx),grid=geoGraticule10();
+  const data=await fetch('/assets/countries.json').then(r=>r.json());
+  const countries=data.map(([id,shape])=>[id===384?2:africa.has(id)?1:0,shape]);
+  const stars=Array.from({length:230},()=>[Math.random(),Math.random(),.25+Math.random()*1.25,Math.random()*6.28,.5+Math.random()*1.6]);
+  let width,height,x,y,radius,small,visible=true,playing=!motion.matches;
+  let time=playing?0:12,last=0,frame,offset=0,tilt=0,drag;
+  const pause=root.querySelector('[data-toggle-globe]');
+  function circle(a,b,r,fill,line){
+    ctx.beginPath();ctx.arc(a,b,r,0,2*Math.PI);
+    if(fill){ctx.fillStyle=fill;ctx.fill()}
+    if(line){ctx.strokeStyle=line;ctx.stroke()}
+  }
+  function gradient(r,dx,dy,inner,outer,colors){
+    const g=ctx.createRadialGradient(x+r*dx,y+r*dy,r*inner,x,y,r*outer);
+    for(const [fraction,color] of colors)g.addColorStop(fraction,color);
+    return g;
+  }
+  function draw(){
+    const {scale,lon,lat,gold,opacity}=flight(time);
     ctx.clearRect(0,0,width,height);
-    const cx=width*.5, cy=height*.478, radius=Math.min(width*.383,height*.401);
-    const tilt=latitude*radians;
-    const sinTilt=Math.sin(tilt);
-    const cosTilt=Math.cos(tilt);
-
-    function projection(lon,lat,alt=1) {
-      const l=(lon-longitude)*radians;
-      const p=lat*radians;
-      const x=Math.cos(p)*Math.sin(l);
-      const y=Math.sin(p);
-      const z=Math.cos(p)*Math.cos(l);
-      return [cx+radius*alt*x,cy-radius*alt*(y*cosTilt-z*sinTilt),z*cosTilt+y*sinTilt];
+    const spread=1+(opacity>0?.22*scale:0);
+    for(const [u,v,size,phase,speed] of stars){
+      ctx.globalAlpha=.38+.47*Math.abs(Math.sin(phase+speed*time));
+      circle(x+(u*width-x)*spread,y+(v*height-y)*spread,size,'white');
     }
-    function circle(x,y,r) {ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);}
-    function path(coords,stroke,lineWidth=1,frontOnly=true) {
-      ctx.beginPath();
-      let pen=false;
-      for (const [lon,lat,alt] of coords) {
-        const [x,y,z]=projection(lon,lat,alt);
-        if (frontOnly && z<0) {pen=false;continue;}
-        if (pen) ctx.lineTo(x,y);
-        else ctx.moveTo(x,y);
-        pen=true;
+    ctx.globalAlpha=1;
+    if(opacity<.01)return;
+    const r=radius*scale;
+    proj.translate([x,y]).scale(r).rotate([-lon+offset,-lat+tilt]);
+    ctx.globalAlpha=opacity*(small?.6:1);
+    circle(x,y,r*1.45,gradient(r,0,0,.9,1.45,[[0,'rgba(90,150,255,'+(.38+.15*gold)+')'],[1,'#5a96ff00']]));
+    circle(x,y,r,gradient(r,-.4,-.45,.1,1.05,[[0,'#2f67c0'],[.55,'#173a78'],[1,'#0a1f48']]));
+    ctx.lineWidth=.7;ctx.strokeStyle='#ffffff1a';ctx.beginPath();trace(grid);ctx.stroke();
+    const palette=['#4a76b4','rgb('+(84+110*gold)+','+(132+42*gold)+','+(196-90*gold)+')','#f38624'];
+    ctx.lineWidth=.5;ctx.strokeStyle='#ffffff29';
+    for(const [region,shape] of countries){
+      ctx.beginPath();trace(shape);ctx.fillStyle=palette[region];ctx.fill();ctx.stroke();
+    }
+    ctx.lineWidth=1.6;
+    circle(x,y,r,gradient(r,-.35,-.4,.25,1.04,[[0,'#02081800'],[1,'#02081873']]),'#8cbeff8c');
+    if(gold>.35){
+      const city=proj([-4.02,5.35]),pulse=time*1.4%1;
+      const strength=opacity*clamp((gold-.35)/.4);
+      if(Math.cos((lon-offset+4.02)*Math.PI/180)>0){
+        ctx.globalAlpha=strength*(1-pulse);ctx.lineWidth=1.4;
+        circle(...city,3+pulse*r*.07,null,'white');
+        ctx.globalAlpha=strength;circle(...city,Math.max(2,r*.012),'white');
       }
-      ctx.strokeStyle=stroke;
-      ctx.lineWidth=lineWidth;
-      ctx.stroke();
     }
-    const halo=ctx.createRadialGradient(cx,cy,radius*.6,cx,cy,radius*1.35);
-    halo.addColorStop(0,'rgba(76,155,119,.11)');
-    halo.addColorStop(1,'rgba(30,100,74,0)');
-    ctx.fillStyle=halo;
-    ctx.fillRect(0,0,width,height);
-    ctx.save();
-    ctx.translate(cx,cy);
-    ctx.rotate(-.35);
-    ctx.setLineDash([2,6]);
-    ctx.strokeStyle='rgba(151,206,172,.26)';
-    ctx.beginPath();ctx.ellipse(0,0,radius*1.31,radius*.66,0,0,Math.PI*2);ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.strokeStyle='rgba(135,197,159,.15)';
-    ctx.beginPath();ctx.ellipse(0,0,radius*1.18,radius*1.12,0,0,Math.PI*2);ctx.stroke();
-    ctx.restore();
-    const ocean=ctx.createRadialGradient(cx-radius*.32,cy-radius*.36,radius*.06,cx,cy,radius);
-    ocean.addColorStop(0,'#275b46');
-    ocean.addColorStop(.7,'#194536');
-    ocean.addColorStop(1,'#10372c');
-    circle(cx,cy,radius);
-    ctx.fillStyle=ocean;ctx.fill();
-    ctx.strokeStyle='rgba(163,218,180,.42)';ctx.lineWidth=1;ctx.stroke();
-    for (let lat=-75;lat<=75;lat+=15) {
-      path(Array.from({length:91},(_,i)=>[-180+i*4,lat]),'rgba(167,223,179,.14)',.7);
-    }
-    for (let lon=-180;lon<180;lon+=20) {
-      path(Array.from({length:46},(_,i)=>[lon,-90+i*4]),'rgba(167,223,179,.14)',.7);
-    }
-    for (const [lon,lat] of points) {
-      const [x,y,z]=projection(lon,lat);
-      if (z<=0) continue;
-      ctx.fillStyle=`rgba(159,216,172,${.14+z*.69})`;
-      const size=Math.max(.6, radius*.0068)*(.55+z*.55);
-      circle(x,y,size);
-      ctx.fill();
-    }
-    function route(destination,lift,alpha) {
-      const coords=Array.from({length:71},(_,i)=>{
-        const t=i/70;
-        return [ivory[0]+t*(destination[0]-ivory[0]),ivory[1]+t*(destination[1]-ivory[1])+12*Math.sin(t*Math.PI),1+lift*Math.sin(t*Math.PI)];
-      });
-      path(coords,`rgba(244,157,101,${alpha})`,1.35);
-      const moving=coords[Math.floor((time%3400)/3400*70)];
-      const [x,y,z]=projection(...moving);
-      if (z>0) { circle(x,y,2.2);ctx.fillStyle='#f9cf9a';ctx.fill(); }
-    }
-    route(korea,.17,.94);
-    route([-22,52],.13,.55);
-    route([46,-18],.12,.43);
-    for (const [lon,lat] of [ivory,korea,[-22,52],[46,-18]]) {
-      const [x,y,z]=projection(lon,lat);
-      if (z<0) continue;
-      circle(x,y,9);ctx.fillStyle='rgba(249,150,91,.19)';ctx.fill();
-      circle(x,y,4);ctx.fillStyle='#f7a46d';ctx.fill();
-      circle(x,y,1.65);ctx.fillStyle='#fff3d7';ctx.fill();
-    }
-    for (const [coordinates,tag] of tags) {
-      const [x,y,z]=projection(...coordinates);
-      tag.hidden=z<=0;
-      if (tag.hidden) continue;
-      const offset=tag.classList.contains('globe-tag-ivory') ? -tag.offsetWidth+4 : 9;
-      tag.style.left=`${Math.max(0,Math.min(width-tag.offsetWidth,x+offset))}px`;
-      tag.style.top=`${y+13}px`;
-    }
+    ctx.globalAlpha=1;
   }
-  function tick(now) {
-    frame=null;
-    if (!playing || !visible) {start=undefined;return;}
-    if (start!=null && !pointer) {
-      const step=Math.min(32,now-start);
-      time+=step;longitude=anchor+7*Math.sin(time/5300);
-    }
-    start=now;draw();frame=requestAnimationFrame(tick);
-  }
-  function play() {
-    if (playing && visible && frame==null) frame=requestAnimationFrame(tick);
-    if ((!playing || !visible) && frame!=null) {cancelAnimationFrame(frame);frame=null;start=undefined;}
-    toggle.setAttribute('aria-pressed',String(!playing));
-    toggle.setAttribute('aria-label',playing?'Mettre le globe en pause':'Animer le globe');
-    toggle.classList.toggle('paused',!playing);
-  }
-  const observer=new ResizeObserver(resize);
-  observer.observe(canvas);
-  const view=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;play();});
-  view.observe(canvas);
-  toggle.addEventListener('click',()=>{playing=!playing;play();},options);
-  reset.addEventListener('click',()=>{({longitude,latitude}=home);anchor=longitude;time=0;draw();},options);
-  canvas.addEventListener('pointerdown',event=>{
-    pointer={x:event.clientX,y:event.clientY};canvas.setPointerCapture(event.pointerId);canvas.classList.add('dragging');
-  },options);
-  canvas.addEventListener('pointermove',event=>{
-    if (!pointer) return;
-    longitude-=(event.clientX-pointer.x)*.32;
-    anchor=longitude-7*Math.sin(time/5300);
-    latitude=Math.min(75,Math.max(-75,latitude+(event.clientY-pointer.y)*.28));
-    pointer={x:event.clientX,y:event.clientY};draw();
-  },options);
-  for (const event of ['pointerup','pointercancel','lostpointercapture']) canvas.addEventListener(event,()=>{pointer=null;canvas.classList.remove('dragging');},options);
-  canvas.addEventListener('keydown',event=>{
-    if (!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key)) return;
-    event.preventDefault();
-    if (event.key==='ArrowLeft') longitude-=8;
-    if (event.key==='ArrowRight') longitude+=8;
-    if (event.key==='ArrowUp') latitude=Math.min(75,latitude+8);
-    if (event.key==='ArrowDown') latitude=Math.max(-75,latitude-8);
-    anchor=longitude-7*Math.sin(time/5300);
+  function size(){
+    width=root.clientWidth;height=root.clientHeight;
+    const ratio=Math.min(devicePixelRatio,2);
+    canvas.width=width*ratio;canvas.height=height*ratio;ctx.setTransform(ratio,0,0,ratio,0,0);
+    small=width<900;x=width*(small?.5:.73);y=height*(small?.66:.52);
+    radius=small?Math.min(.62*width,.5*height):Math.min(.27*width,.46*height);
     draw();
-  },options);
-  landPromise.then(data=>{points=data;draw();});
-  play();
-  return ()=>{controller.abort();observer.disconnect();view.disconnect();if(frame!=null)cancelAnimationFrame(frame);};
+  }
+  function tick(now){
+    if(now-last>=(small?32:15)){
+      if(last)time+=(now-last)/1000;
+      last=now;draw();
+    }
+    frame=requestAnimationFrame(tick);
+  }
+  function sync(){
+    cancelAnimationFrame(frame);last=0;
+    pause.setAttribute('aria-pressed',String(!playing));
+    pause.setAttribute('aria-label',playing?'Pause':'Lecture');
+    if(playing&&visible&&!document.hidden)frame=requestAnimationFrame(tick);
+    else draw();
+  }
+  function toggle(){playing=!playing;offset=tilt=0;sync()}
+  pause.onclick=toggle;
+  root.querySelector('[data-reset-globe]').onclick=()=>{time=12;offset=tilt=0;playing=false;sync()};
+  canvas.onpointerdown=e=>{
+    if(e.button!==0)return;
+    if(flight(time).scale<.75)time=12;
+    playing=false;sync();canvas.setPointerCapture(e.pointerId);
+    drag={x:e.clientX,y:e.clientY,offset,tilt};
+  };
+  canvas.onpointermove=e=>{
+    if(!drag)return;
+    offset=drag.offset+(e.clientX-drag.x)*90/radius;
+    tilt=Math.max(-65,Math.min(65,drag.tilt-(e.clientY-drag.y)*90/radius));draw();
+  };
+  canvas.onlostpointercapture=()=>{drag=null};
+  canvas.onkeydown=e=>{
+    if(e.key===' '){e.preventDefault();toggle();return}
+    if(!e.key.startsWith('Arrow'))return;
+    e.preventDefault();playing=false;time=12;
+    offset+=({ArrowLeft:-10,ArrowRight:10}[e.key]||0);
+    tilt=Math.max(-65,Math.min(65,tilt+({ArrowUp:10,ArrowDown:-10}[e.key]||0)));sync();
+  };
+  motion.onchange=()=>{playing=!motion.matches;time=12;sync()};
+  document.addEventListener('visibilitychange',sync);
+  new ResizeObserver(size).observe(root);
+  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync()}).observe(root);
+  size();sync();
 }

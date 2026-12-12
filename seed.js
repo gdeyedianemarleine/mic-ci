@@ -5,7 +5,7 @@ export const fields = {
   actions:[['title','Titre'],['slug','Adresse (slug)'],['category','Domaine','category'],['intro','Résumé','area'],['body','Contenu','area'],['cover','Image principale','image'],['status','Visibilité','status'],['featured','À la une','boolean']],
   churches:[['title','Nom de l’église'],['slug','Adresse (slug)'],['city','Ville'],['region','Région'],['address','Adresse physique'],['phone','Téléphone'],['email','E-mail','email'],['website','Site ou lien de contact','url'],['body','Description et horaires','area'],['status','Visibilité','status']],
   schools:[['title','Nom de l’établissement'],['slug','Adresse (slug)'],['type','Type','school'],['city','Ville'],['website','Site web','url'],['body','Présentation','area'],['status','Visibilité','status']],
-  galleries:[['title','Titre de l’album'],['slug','Adresse (slug)'],['category','Domaine','category'],['intro','Description','area'],['cover','Image de couverture','image'],['images','Photos de l’album','images'],['status','Visibilité','status']],
+  galleries:[['title','Titre de l’album'],['slug','Adresse (slug)'],['category','Domaine','category'],['intro','Description','area'],['cover','Image de couverture','image'],['images','Photos de l’album','images'],['video','Vidéo (lien HTTPS direct MP4 ou WebM)','url'],['status','Visibilité','status']],
   posts:[['title','Sujet'],['body','Message','area']]
 };
 export const labels = {pages:'Pages',actions:'Actions',churches:'Églises',schools:'Établissements',galleries:'Galeries',posts:'Publications'};
@@ -13,6 +13,7 @@ export const fixedPages = ['accueil','mission','eglises','actions','galerie','co
 const p = (slug,title,eyebrow,intro,body='',navigation=false) => ({slug,title,eyebrow,intro,body,navigation,status:'published'});
 const a = (slug,title,category,intro,body,cover='',featured=false) => ({slug,title,category,intro,body,cover,featured,status:'published'});
 export const defaultSettings = {
+  presidentName:'',presidentTitle:'',presidentPhoto:'',presidentText:'',faculty:'',faith:'',leaders:'',motto:'',
   name:'Mission Ivoiro-Coréenne', shortName:'MIC-CI', country:'Côte d’Ivoire',
   heroTitle:'Une foi qui rassemble.', heroAccent:'Une mission qui transforme.',
   heroText:'Au service de Dieu et des communautés, la Mission Ivoiro-Coréenne unit ses églises et agit pour l’éducation, la solidarité et le rayonnement de l’Évangile en Côte d’Ivoire.',

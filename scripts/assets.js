@@ -1,9 +1,9 @@
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { feature } from 'topojson-client';
-import { geoContains } from 'd3-geo';
+import { build } from 'esbuild';
 
 mkdirSync('public/assets/licenses', { recursive:true });
-for (const family of ['inter','manrope']) {
+for (const family of ['inter','manrope','source-serif-4']) {
   copyFileSync(`node_modules/@fontsource-variable/${family}/files/${family}-latin-wght-normal.woff2`,`public/assets/${family}.woff2`);
   copyFileSync(`node_modules/@fontsource-variable/${family}/LICENSE`,`public/assets/licenses/${family}.txt`);
 }
@@ -15,13 +15,13 @@ for (const name of names) {
   icons[name] = svg.replace(/<!--[\s\S]*?-->/g,'').replace('<svg','<svg aria-hidden="true"').trim();
 }
 writeFileSync('public/icons.js', 'export default '+JSON.stringify(icons)+';\n');
-const world = JSON.parse(readFileSync('node_modules/world-atlas/land-110m.json','utf8'));
-const land = feature(world,world.objects.land);
-const points = [];
-for (let lat=-59;lat<84;lat+=1.75) {
-  const step=1.75/Math.cos(lat*Math.PI/180);
-  for (let lon=-180;lon<180;lon+=step) {
-    if (geoContains(land,[lon,lat])) points.push([Math.round(lon*100)/100,lat]);
-  }
+const world=JSON.parse(readFileSync('node_modules/world-atlas/countries-110m.json','utf8'));
+const countries=feature(world,world.objects.countries).features.map(({id,geometry})=>[Number(id),geometry]);
+writeFileSync('public/assets/countries.json',JSON.stringify(countries,(k,v)=>typeof v==='number'?Math.round(v*100)/100:v));
+await build({
+  stdin:{contents:"export {geoOrthographic,geoPath,geoGraticule10} from 'd3-geo'",resolveDir:process.cwd()},
+  bundle:true,minify:true,format:'esm',outfile:'public/assets/cartography.js'
+});
+for(const pkg of ['world-atlas','d3-geo','d3-array','internmap']){
+  copyFileSync('node_modules/'+pkg+'/LICENSE','public/assets/licenses/'+pkg+'.txt');
 }
-writeFileSync('public/assets/land.json',JSON.stringify(points));

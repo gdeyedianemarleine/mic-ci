@@ -70,3 +70,11 @@ Dans **Administration → Pages**, choisissez **Créer avec Studio** ou **Studio
 - **Page** permet de modifier le titre, le menu, le référencement et l’adresse des pages libres. Les identifiants des pages intégrées sont fixes.
 - **Ctrl/Cmd + S** enregistre un brouillon ou une copie privée par administrateur sur le serveur. Une copie de secours reste dans l’onglet pendant la saisie. **Publier** ou **Mettre à jour** rend les changements publics. Retrouvez les révisions dans l’éditeur classique.
 - Les modèles personnels restent dans le navigateur. Exportez les blocs en JSON pour les transférer. Les fichiers médias ne sont pas inclus. Limites par composition de 150 blocs, 6 niveaux et 180 000 caractères JSON. Aucun script ou HTML libre ne peut être importé.
+
+## Accueil de la mission
+
+Le bandeau utilise les frontières de Natural Earth distribuées dans world-atlas, la projection orthographique de D3 et la police Source Serif 4. Les fichiers sont compilés localement avec `npm run build`. Le cycle dure 24 secondes. Le bouton de recentrage et le réglage système de réduction des animations permettent de voir l’Afrique à l’arrêt.
+
+- Dans **Réglages → Présentation institutionnelle**, les champs laissés vides masquent les sections correspondantes. Indiquez un enseignant par ligne sous la forme `Nom | Matière` et un dirigeant sous la forme `Nom | Fonction | URL de la photo`.
+- Les actions illustrées alimentent le carrousel. Les actions à la une s’affichent en cartes. Les albums publiés peuvent comporter un lien HTTPS direct vers une vidéo MP4 ou WebM en plus des images.
+- Les choix FR, EN et 한 concernent la navigation, le bandeau et des libellés de la page d’accueil. Les articles et les renseignements saisis dans le CMS conservent leur langue de rédaction.

@@ -1,6 +1,6 @@
 import { mount as mountLayout } from './blocks.js';
 import icons from './icons.js';
-import { mountGlobe } from './globe.js';
+import { homepage } from './home.js';
 
 const app=document.querySelector('#app');
 const icon=name=>icons[name] || '';
@@ -67,10 +67,10 @@ function footer() {
     <div><h2>Coordonnées</h2><p class="footer-location">${icon('map-pin')}${esc(s.address || s.country)}</p><div class="contact-lines">${safeContact(s.email,s.phone)}</div><div class="socials">${s.facebook?`<a href="${esc(s.facebook)}" aria-label="Facebook">${icon('facebook')}</a>`:''}${s.youtube?`<a href="${esc(s.youtube)}" aria-label="YouTube">${icon('youtube')}</a>`:''}</div></div>
     </div><div class="wrap footer-end">© ${new Date().getFullYear()} ${esc(s.shortName)} · ${esc(s.name)}</div></footer>`;
 }
-function showPublic(content,title='') {
+function showPublic(content,title='',chrome={}) {
   document.title=title?`${title} · ${site.settings.shortName}`:`${site.settings.name} · ${site.settings.shortName}`;
   const previewBar=previewContext?`<aside class="preview-bar"><div class="wrap"><p><strong>${slug==='simulation'?'Simulation · formulaires désactivés':'Aperçu de la version enregistrée'}</strong> <span>${previewContext.status==='draft'?'Brouillon':'Publié'}</span></p>${link(previewContext.editor,'Retour à l’éditeur','light-outline','arrow-left')}</div></aside>`:'';
-  app.innerHTML=previewBar+header()+`<main id="contenu" tabindex="-1">${content}</main>`+footer();
+  app.innerHTML=previewBar+(chrome.header||header())+`<main id="contenu" tabindex="-1">${content}</main>`+(chrome.footer||footer());
   const menu=app.querySelector('.menu-button');
   const nav=app.querySelector('.nav-wrap');
   const isOpen=()=>menu.getAttribute('aria-expanded')==='true';
@@ -98,28 +98,7 @@ function actionCard(item) {
     <a class="text-link" href="/actions/${encodeURIComponent(item.slug)}">En savoir plus ${icon('arrow-right')}</a></div></article>`;
 }
 function home(page=getPage('accueil')) {
-  const s=site.settings;
-  const stats=[['church',s.churchCount,s.churchLabel],['graduation-cap',s.schoolCount,s.schoolLabel],['book-open',s.theologyCount,s.theologyLabel],['heart-handshake',s.domainCount,s.domainLabel]];
-  const featured=getPage('actions')?site.actions.filter(item=>item.featured):[];
-  showPublic(`
-  <section class="hero"><div class="wrap hero-grid">
-    <div class="hero-copy"><p class="eyebrow hero-badge"><span></span>${esc(page?.eyebrow)}</p>
-      <h1>${esc(s.heroTitle)}<br><em>${esc(s.heroAccent)}</em></h1>
-      <p class="hero-intro">${esc(page?.intro || s.heroText)}</p>
-      <div class="hero-buttons">${getPage('mission')?link('/mission',s.primaryCta):''}${getPage('eglises')?link('/eglises',s.secondaryCta,'outline','','map-pin'):''}</div>
-    </div>
-    <div class="globe">
-      <canvas tabindex="0" aria-label="Globe interactif. Utilisez les flèches pour le faire pivoter."></canvas>
-      <span class="globe-tag globe-tag-ivory"><i></i>Côte d’Ivoire</span><span class="globe-tag globe-tag-korea"><i></i>Corée du Sud</span>
-      <div class="globe-controls"><button type="button" data-toggle-globe title="Lecture ou pause"><span class="pause-icon">${icon('pause')}</span><span class="play-icon">${icon('circle-play')}</span></button><button type="button" data-reset-globe aria-label="Recentrer le globe" title="Recentrer le globe">${icon('rotate-ccw')}</button></div>
-    </div>
-  </div></section>
-  <section class="wrap stat-wrap" aria-label="${esc(s.statsTitle)}"><div class="stats">${stats.map(([symbol,value,title])=>`<div class="stat"><span class="stat-icon">${icon(symbol)}</span><div><strong>${esc(value)}</strong><span>${esc(title)}</span></div></div>`).join('')}</div></section>
-  ${page?.body?`<section class="wrap section prose">${textBlock(page.body)}</section>`:''}
-  ${featured.length?`<section class="wrap section featured"><div class="section-head"><div><p class="eyebrow section-kicker">${esc(s.featuredLabel)}</p><h2>${esc(s.featuredTitle)}</h2><p>${esc(s.featuredText)}</p></div>${link('/actions','Toutes nos actions','light-outline')}</div><div class="cards">${featured.map(actionCard).join('')}</div></section>`:''}
-  ${getPage('eglises')?`<section class="wrap network-wrap"><div class="network-call"><div><p class="eyebrow"><span></span>${esc(s.networkLabel)}</p><h2>${esc(s.networkTitle)}</h2><p>${esc(s.networkText)}</p></div>${link('/eglises','Explorer l’annuaire','primary','arrow-right','map-pin')}</div></section>`:''}
-  `,page?.metaTitle || '');
-  mountGlobe(app.querySelector('.globe'));
+  homepage({page,site,showPublic,getPage,icon,textBlock,safeContact,pagePath,illustration});
 }
 function banner(page,back='') {
   return `<section class="sub-hero"><div class="wrap">${back?`<a class="back-link" href="${back}">${icon('arrow-left')} Retour</a>`:''}${page.eyebrow?`<p class="eyebrow"><span></span>${esc(page.eyebrow)}</p>`:''}<h1>${esc(page.title)}</h1>${page.intro?`<p>${esc(page.intro)}</p>`:''}</div></section>`;
@@ -184,13 +163,13 @@ function directoryDetail(item,churches) {
 function gallery(page) {
   showPublic(banner(page)+`<section class="wrap section compact">${bodyBlock(page)}${filters(site.categories)}<div class="cards" data-results>${site.galleries.map(item=>`<article class="action-card" data-category="${esc(item.category)}">
     <a class="card-picture" href="/galerie/${encodeURIComponent(item.slug)}" aria-label="${esc(item.title)}">${photo(item.cover || item.images[0],item.title,item.category)}</a>
-    <div class="card-copy">${badge(item.category)}<h3><a href="/galerie/${encodeURIComponent(item.slug)}">${esc(item.title)}</a></h3><p>${item.images.length} photo${item.images.length===1?'':'s'}</p>
+    <div class="card-copy">${badge(item.category)}<h3><a href="/galerie/${encodeURIComponent(item.slug)}">${esc(item.title)}</a></h3><p>${item.images.length} photo${item.images.length===1?'':'s'}${item.video?' · 1 vidéo':''}</p>
     <a class="text-link" href="/galerie/${encodeURIComponent(item.slug)}">Voir l’album ${icon('arrow-right')}</a></div></article>`).join('')}</div>${noResults()}</section>`,page.title);
   wireFilters();
 }
 function album(item) {
   const photos=item.images.length?item.images:item.cover?[item.cover]:[];
-  showPublic(banner({...item,eyebrow:item.category},'/galerie')+`<section class="wrap section compact"><div class="cards album">${photos.map((url,index)=>`<button type="button" data-photo="${index}" aria-label="Agrandir la photo ${index+1}">${image(url,item.title+' · Photo '+(index+1))}</button>`).join('')}</div>${photos.length?'':empty('Cet album est en préparation.','','image')}</section>
+  showPublic(banner({...item,eyebrow:item.category},'/galerie')+`<section class="wrap section compact">${item.video?'<video class="mh-album-video" controls preload="metadata" src="'+esc(item.video)+'"></video>':''}<div class="cards album">${photos.map((url,index)=>`<button type="button" data-photo="${index}" aria-label="Agrandir la photo ${index+1}">${image(url,item.title+' · Photo '+(index+1))}</button>`).join('')}</div>${photos.length||item.video?'':empty('Cet album est en préparation.','','image')}</section>
   <dialog class="lightbox"><div><button class="close-modal" type="button" aria-label="Fermer">${icon('x')}</button><button class="prev-photo" type="button" aria-label="Photo précédente">${icon('chevron-left')}</button><img alt=""><button class="next-photo" type="button" aria-label="Photo suivante">${icon('chevron-right')}</button><p aria-live="polite"></p></div></dialog>`,item.title);
   if (!photos.length) return;
   const dialog=app.querySelector('dialog');
@@ -652,12 +631,13 @@ async function adminEdit(kind,item) {
 const settingGroups={
   'Identité et coordonnées':{name:'Nom de la mission',shortName:'Sigle',country:'Pays',email:'Adresse e-mail',phone:'Téléphone',address:'Adresse',facebook:'URL Facebook',youtube:'URL YouTube',footerText:'Texte du pied de page'},
   'Accueil':{heroTitle:'Titre principal',heroAccent:'Suite du titre',heroText:'Introduction',primaryCta:'Bouton de présentation',secondaryCta:'Bouton de l’annuaire',featuredLabel:'Surtitre des actions',featuredTitle:'Titre des actions',featuredText:'Introduction des actions'},
+  'Présentation institutionnelle':{presidentTitle:'Titre du message',presidentName:'Signature',presidentPhoto:'Portrait (URL HTTPS ou médiathèque)',presidentText:'Message de la présidence',faculty:'Enseignants, une ligne par personne (nom | matière)',faith:'Profession de foi',leaders:'Direction, une ligne par personne (nom | fonction | URL du portrait)',motto:'Devise ou verset'},
   'Chiffres clés':{statsTitle:'Libellé de la section',churchCount:'Nombre d’églises',churchLabel:'Libellé des églises',schoolCount:'Nombre de niveaux',schoolLabel:'Libellé des niveaux',theologyCount:'Nombre d’écoles de théologie',theologyLabel:'Libellé de la théologie',domainCount:'Nombre de domaines',domainLabel:'Libellé des domaines'},
   'Réseau':{networkLabel:'Surtitre',networkTitle:'Titre',networkText:'Présentation'}
 };
 function adminSettings() {
   const values=adminData.settings;
-  showAdmin('Réglages',`<form id="settings" class="form settings-form">${Object.entries(settingGroups).map(([group,pairs])=>`<fieldset class="panel"><legend>${group}</legend><div class="form-grid">${Object.entries(pairs).map(([key,label])=>field(label,key,key==='email'?'email':['facebook','youtube'].includes(key)?'url':'text',`value="${esc(values[key])}" maxlength="1000"`)).join('')}</div></fieldset>`).join('')}${submit('Enregistrer les réglages','check')}${statusBox()}</form>`,adminSubtitles.settings);
+  showAdmin('Réglages',`<form id="settings" class="form settings-form">${Object.entries(settingGroups).map(([group,pairs])=>`<fieldset class="panel"><legend>${group}</legend><div class="form-grid">${Object.entries(pairs).map(([key,label])=>['presidentText','faculty','faith','leaders'].includes(key)?'<label>'+esc(label)+'<textarea name="'+key+'" rows="6" maxlength="20000">'+esc(values[key])+'</textarea></label>':field(label,key,key==='email'?'email':['facebook','youtube'].includes(key)?'url':'text',`value="${esc(values[key])}" maxlength="1000"`)).join('')}</div></fieldset>`).join('')}${submit('Enregistrer les réglages','check')}${statusBox()}</form>`,adminSubtitles.settings);
   onSubmit(app.querySelector('#settings'),async form=>{await api('/api/admin/settings',{method:'PUT',body:formData(form)});setStatus(form,'Réglages enregistrés.');});
 }
 function adminMessages() {

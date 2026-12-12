@@ -7,7 +7,7 @@
     "test": "node --test tests/*.test.js",
     "start": "node --no-warnings=ExperimentalWarning server.js",
     "build": "node scripts/assets.js",
-    "check": "node --check application.js && node --check netlify/functions/api.mjs && node --check server.js && node --check directory-csv.js && node --check public/app.js && node --check public/globe.js && node --check public/studio.js && node --check public/blocks.js && node --check public/layout.js"
+    "check": "node --check application.js && node --check netlify/functions/api.mjs && node --check server.js && node --check directory-csv.js && node --check public/app.js && node --check public/home.js && node --check public/globe.js && node --check public/studio.js && node --check public/blocks.js && node --check public/layout.js"
   },
   "engines": {
     "node": ">=22.13.0"
@@ -22,7 +22,9 @@
   "devDependencies": {
     "@fontsource-variable/inter": "^5.2.6",
     "@fontsource-variable/manrope": "^5.2.8",
+    "@fontsource-variable/source-serif-4": "^5.3.2",
     "d3-geo": "^3.1.1",
+    "esbuild": "^0.28.2",
     "lucide-static": "^0.511.0",
     "topojson-client": "^3.1.0",
     "world-atlas": "^2.0.2"
