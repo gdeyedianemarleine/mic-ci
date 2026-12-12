@@ -1,0 +1,11 @@
+**
+!Dockerfile
+!package.json
+!package-lock.json
+!server.js
+!seed.js
+!directory-csv.js
+!scripts/
+!scripts/assets.js
+!public/
+!public/**

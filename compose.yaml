@@ -1,0 +1,16 @@
+services:
+  mic-ci:
+    build:
+      context: .
+    restart: unless-stopped
+    expose:
+      - "3000"
+    environment:
+      MIC_ADMIN_EMAIL: ${MIC_ADMIN_EMAIL:-}
+      MIC_ADMIN_PASSWORD: ${MIC_ADMIN_PASSWORD:-}
+      MIC_TRUST_PROXY: "1"
+    volumes:
+      - mic-ci-data:/app/data
+
+volumes:
+  mic-ci-data:

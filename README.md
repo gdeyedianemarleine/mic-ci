@@ -1,0 +1,41 @@
+# Mission Ivoiro-Coréenne de Côte d’Ivoire
+
+Application en français avec site public, gestion des contenus et espace de collaboration réservé aux églises. Le serveur Express et la base SQLite fonctionnent avec Node.js 22.13 ou une version ultérieure.
+
+## Démarrage
+
+```sh
+npm ci
+npm run build
+MIC_ADMIN_EMAIL=admin@example.org MIC_ADMIN_PASSWORD='<12 caractères au minimum>' npm start
+```
+
+Sur une nouvelle base, le serveur crée le premier compte d’administration. Si les variables sont omises, il utilise `admin@mic-ci.test` et affiche un mot de passe aléatoire dans le terminal au premier démarrage. `PORT` vaut 3000 par défaut. `MIC_DATA_DIR` définit le dossier de stockage persistant, `data/` par défaut. En déploiement, configurez un domaine HTTPS et conservez ce dossier sur un volume persistant. Sauvegardez la base avec une sauvegarde SQLite cohérente et incluez le sous-dossier `uploads/`.
+
+## Hébergement sur Coolify
+
+1. Installez Coolify sur un VPS Linux et choisissez ce serveur pour le projet MIC-CI. [Installation de Coolify](https://coolify.io/docs/get-started/installation)
+2. Dans Coolify, créez une application depuis le dépôt public `https://github.com/gdeyedianemarleine/mic-ci`, branche `main`. Choisissez **Docker Compose** comme type de build, la racine `/` comme répertoire de base et `/compose.yaml` comme chemin du fichier. [Configuration de Docker Compose](https://coolify.io/docs/knowledge-base/docker/compose)
+3. Dans les variables d’environnement, renseignez `MIC_ADMIN_EMAIL` et `MIC_ADMIN_PASSWORD` avant le premier déploiement. Le mot de passe doit comporter au moins 12 caractères. Le compte est créé uniquement lorsque le volume ne contient aucun administrateur. Conservez ces valeurs dans Coolify.
+4. Associez le domaine HTTPS au service **mic-ci**. Si vous possédez un domaine, faites pointer son DNS vers le VPS. Dans Coolify, une valeur comme `https://mission.example.org:3000` indique que le proxy doit joindre le service sur son port interne 3000. Les visiteurs utilisent ensuite `https://mission.example.org`.
+5. Lancez **Deploy** et vérifiez l’accueil, `/healthz` et la connexion sur `/admin` en HTTPS.
+
+Le volume Docker `mic-ci-data` conserve la base SQLite et les photos téléversées lors des redéploiements. Laissez une seule instance de l’application par volume. Sauvegardez régulièrement le dossier de données, y compris `uploads/`.
+
+## Parcours
+
+- **/** — accueil, cartes d’activités et globe interactif. Le globe accepte la souris, le tactile et les touches fléchées. Il offre une pause et un bouton de recentrage.
+- **/admin** — gestion des pages, du menu, des actions, des annuaires, des albums, de la médiathèque, des messages et des comptes. L’éditeur permet d’enregistrer un brouillon, d’en ouvrir l’aperçu privé, de publier le contenu et de restaurer une version antérieure. Les images téléversées deviennent publiques lorsqu’un contenu publié les utilise. La médiathèque permet de téléverser ou de retrouver des images indépendamment de l’éditeur.
+- **/reseau** — espace de publication privé pour les membres. Un administrateur crée les comptes et peut modérer les publications.
+- **/contact** — les messages sont enregistrés sous **Messages reçus** dans le tableau de bord.
+- **/eglises** et **/etablissements** — annuaires publics interrogeables dès la publication de fiches.
+
+Les contenus initiaux reprennent les informations fournies sur la mission. Publiez les fiches officielles des églises et des établissements depuis l’administration. Les illustrations générées servent de contenu de démarrage. Installez les visuels officiels via la médiathèque et mettez à jour les couvertures dans les fiches correspondantes.
+
+## Import des annuaires
+
+Dans **Églises** ou **Établissements**, ouvrez **Importer un CSV** et téléchargez le modèle correspondant. Conservez les en-têtes et ajoutez une ligne par fiche. Le nom est obligatoire, ainsi que le type pour les établissements. Le code d’adresse de la fiche (slug) peut être fourni ou généré à partir du nom et de la ville.
+
+La vérification indique les nouvelles fiches, les doublons détectés par nom et ville ou par slug, et les données à corriger. Les fiches existantes sont conservées. Après vérification, importez jusqu’à 500 nouvelles fiches en brouillon. Depuis la liste, sélectionnez les brouillons contrôlés puis utilisez **Publier la sélection**.
+
+Le globe utilise les données Natural Earth distribuées par `world-atlas`. Les icônes proviennent de Lucide. Les polices sont Manrope et Inter.
