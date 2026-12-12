@@ -12,6 +12,16 @@ MIC_ADMIN_EMAIL=admin@example.org MIC_ADMIN_PASSWORD='<12 caractères au minimum
 
 Sur une nouvelle base, le serveur crée le premier compte d’administration. Si les variables sont omises, il utilise `admin@mic-ci.test` et affiche un mot de passe aléatoire dans le terminal au premier démarrage. `PORT` vaut 3000 par défaut. `MIC_DATA_DIR` définit le dossier de stockage persistant, `data/` par défaut. En déploiement, configurez un domaine HTTPS et conservez ce dossier sur un volume persistant. Sauvegardez la base avec une sauvegarde SQLite cohérente et incluez le sous-dossier `uploads/`.
 
+## Développement depuis Codex
+
+Travaillez dans le dépôt GitHub `gdeyedianemarleine/mic-ci`. Après `npm ci`, lancez `npm run build`, `npm run check` et `npm test` avant de commiter les fichiers modifiés. Le test crée un stockage temporaire et vérifie la connexion, la publication et la persistance après redémarrage.
+
+La branche de déploiement est `main`. Après un push, lancez **Deploy** dans Coolify ou configurez le webhook GitHub de l’application pour le déploiement automatique. Gardez les secrets dans Coolify et les données du CMS sur le volume Docker.
+
+## Oracle Cloud Always Free
+
+Pour héberger Coolify et MIC-CI sur une VM, utilisez une instance Ampere A1 Flex dans la région principale du compte, avec Ubuntu 24.04 LTS ARM64. Une configuration de 2 OCPU, 6 Go de mémoire et 50 Go de disque convient à un premier déploiement. Vérifiez le quota disponible et le coût estimé de chaque ressource avant de valider la création. La capacité varie selon la région et Oracle peut récupérer les instances inactives. Prévoyez une sauvegarde hors de la VM. [Conditions et quotas Oracle](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm)
+
 ## Hébergement sur Coolify
 
 1. Installez Coolify sur un VPS Linux et choisissez ce serveur pour le projet MIC-CI. [Installation de Coolify](https://coolify.io/docs/get-started/installation)

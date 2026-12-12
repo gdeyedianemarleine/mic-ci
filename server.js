@@ -482,7 +482,10 @@ app.use((error,_req,res,_next) => {
   console.error(error);
   fail(res,error.status || 500,'Une erreur est survenue. Réessayez dans quelques instants.');
 });
-const server=app.listen(Number(process.env.PORT || 3000),'0.0.0.0',()=>console.log('MIC-CI · serveur démarré'));
+const server=app.listen(Number(process.env.PORT || 3000),'0.0.0.0',()=>{
+  console.log('MIC-CI · serveur démarré');
+  process.send?.({port:server.address().port});
+});
 function shutdown() {
   server.close(()=>db.close());
 }
