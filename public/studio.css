@@ -1,0 +1,62 @@
+.studio{height:100dvh;display:grid;grid-template-columns:250px minmax(0,1fr) 282px;grid-template-rows:auto minmax(0,1fr) auto;background:#eef0ef;font:13px/1.5 Inter,sans-serif;color:#203d35}
+.studio>header,.studio>footer,.studio nav,.studio .tools,.studio>header div,.studio .color{display:flex;align-items:center;gap:4px}
+.studio>header,.studio>footer{grid-column:1/-1;justify-content:space-between;padding:10px 16px;gap:10px;flex-wrap:wrap}
+.studio>header{background:#12362d;color:white}
+.studio>header a{font:600 17px Manrope}
+.studio>header b{margin:0 7px}
+.studio button:not(.pb-cta){background:none;border:0;border-radius:7px;padding:9px 10px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:12px}
+.studio button:not(:disabled):hover,.studio button.active{background:#e5efe9;color:#13583e}
+.studio>header button[data-act=publish]{background:#ec9966;color:#202e25;padding-inline:16px}
+.studio>footer{background:#fff;border-top:1px solid #d9dfdb;font-size:12px}
+.studio output{color:#973e1f;max-width:65%}
+.studio>aside{background:white;overflow:auto;scrollbar-width:thin}
+.studio nav{position:sticky;top:0;background:white;padding:10px;z-index:2;border-bottom:1px solid #dfe6e0}
+.studio nav button{flex:1}
+.studio>aside section{padding:14px;display:grid;gap:12px}
+.studio>aside h3{font-size:15px;letter-spacing:-.02em;display:flex;gap:8px;align-items:center;margin:6px 0}
+.studio>aside small{font-size:12px;color:#52635d}
+.studio>aside label{display:grid;gap:5px;font-size:12px;font-weight:600}
+.studio>aside label:has(input[type=checkbox]){display:flex;justify-content:space-between}
+.studio>aside :is(select,input:not([type=checkbox]),textarea){font:400 13px/1.5 Inter;width:100%;min-width:0;border:1px solid #d6dfdb;border-radius:7px;padding:8px;background:#fbfcfb;color:#18352d}
+.studio>aside textarea{resize:vertical}
+.studio>aside input[type=color]{height:36px}
+.studio .color label{flex:1;grid-template-columns:1fr 1fr;align-items:center}
+.studio .tools{justify-content:space-between}
+.studio :is(.pairs,.tiles,.thumbs){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.studio .tiles button{font-size:11px;min-height:75px;flex-direction:column;border:1px solid #e0e6e2;cursor:grab}
+.studio .thumbs{grid-template-columns:repeat(3,minmax(0,1fr));max-height:180px;overflow:auto}
+.studio .thumbs button{padding:0;overflow:hidden}
+.studio .thumbs img{width:100%;aspect-ratio:1;object-fit:cover}
+.studio .tree{display:grid;overflow:auto}
+.studio .tree button{justify-content:flex-start;text-align:left;cursor:grab}
+.workbench{padding:28px 20px;overflow:auto;background:radial-gradient(#cdd4cf 1px,transparent 1px) 0 0/16px 16px}
+.paper{background:white;margin:auto;max-width:1440px;box-shadow:0 4px 18px #15352912}
+.paper[data-size=mobile]{max-width:390px}
+.paper[data-size=tablet]{max-width:768px}
+#canvas{font:15px/1.6 Inter,sans-serif}
+#canvas .pb-block{cursor:grab;min-height:22px;position:relative}
+#canvas .pb-native{background:#f4f7f4;padding:64px 8px;text-align:center;font-weight:600}
+#canvas .pb-muted{opacity:.35}
+#canvas .pb-block:hover{outline:1px dashed #db7d45;outline-offset:-2px}
+#canvas .picked{outline:2px solid #df7840;outline-offset:-2px}
+#canvas [contenteditable]{cursor:text}
+.studio .dropping{outline:3px dashed #488bd9!important}
+.studio button.append{width:100%;padding:32px;border:1px dashed #bacac1;color:#346c55}
+@media(max-width:1000px){
+.studio{grid-template-columns:190px minmax(0,1fr) 222px}
+.studio>aside section{padding:8px}
+.studio nav{padding:4px}
+.studio nav button:not(.pb-cta){padding:8px 3px}
+.workbench{padding:12px}}
+@media(max-width:760px){
+.studio{grid-template-columns:42% 58%;grid-template-rows:auto minmax(0,1fr) 36dvh auto}
+.studio .workbench{grid-column:1/-1;grid-row:2}
+.studio>header{padding:6px;gap:4px}
+.studio>header a{font-size:13px}
+.studio>header button:not(.pb-cta){padding:6px;font-size:11px}
+.studio .tiles,.studio .pairs{grid-template-columns:1fr}
+.studio nav{flex-wrap:wrap}
+.studio nav button:not(.pb-cta){font-size:10px}
+.studio>footer{padding:4px 8px}
+.studio>footer span{display:none}
+.studio output{max-width:100%}}

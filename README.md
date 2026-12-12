@@ -60,3 +60,13 @@ Dans **Églises** ou **Établissements**, ouvrez **Importer un CSV** et téléch
 La vérification indique les nouvelles fiches, les doublons détectés par nom et ville ou par slug, et les données à corriger. Les fiches existantes sont conservées. Après vérification, importez jusqu’à 500 nouvelles fiches en brouillon. Depuis la liste, sélectionnez les brouillons contrôlés puis utilisez **Publier la sélection**.
 
 Le globe utilise les données Natural Earth distribuées par `world-atlas`. Les icônes proviennent de Lucide. Les polices sont Manrope et Inter.
+
+## MIC-CI Studio
+
+Dans **Administration → Pages**, choisissez **Créer avec Studio** ou **Studio** sur une ligne existante. Le bloc **Page classique** conserve les fonctions de la page d’origine, y compris le globe, les annuaires et les formulaires. Le retirer remplace leur affichage par votre composition. Vous pouvez le réinsérer à la racine.
+
+- Glissez un bloc sur une section pour l’y ajouter, ou sur un élément pour le placer avant. Le panneau **Plan** permet de déplacer les éléments imbriqués. Double-cliquez sur un texte pour le modifier.
+- Utilisez **Style** pour régler le rendu sur ordinateur, tablette et téléphone. Le seuil téléphone est de 600 px et celui de la tablette de 950 px. **Aperçu** ouvre la composition avec le contenu classique et désactive les formulaires.
+- **Page** permet de modifier le titre, le menu, le référencement et l’adresse des pages libres. Les identifiants des pages intégrées sont fixes.
+- **Ctrl/Cmd + S** enregistre un brouillon ou une copie privée par administrateur sur le serveur. Une copie de secours reste dans l’onglet pendant la saisie. **Publier** ou **Mettre à jour** rend les changements publics. Retrouvez les révisions dans l’éditeur classique.
+- Les modèles personnels restent dans le navigateur. Exportez les blocs en JSON pour les transférer. Les fichiers médias ne sont pas inclus. Limites par composition de 150 blocs, 6 niveaux et 180 000 caractères JSON. Aucun script ou HTML libre ne peut être importé.

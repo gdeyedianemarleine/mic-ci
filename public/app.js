@@ -1,3 +1,4 @@
+import { mount as mountLayout } from './blocks.js';
 import icons from './icons.js';
 import { mountGlobe } from './globe.js';
 
@@ -68,7 +69,7 @@ function footer() {
 }
 function showPublic(content,title='') {
   document.title=title?`${title} · ${site.settings.shortName}`:`${site.settings.name} · ${site.settings.shortName}`;
-  const previewBar=previewContext?`<aside class="preview-bar"><div class="wrap"><p><strong>Aperçu de la version enregistrée</strong> <span>${previewContext.status==='draft'?'Brouillon':'Publié'}</span></p>${link(previewContext.editor,'Retour à l’éditeur','light-outline','arrow-left')}</div></aside>`:'';
+  const previewBar=previewContext?`<aside class="preview-bar"><div class="wrap"><p><strong>${slug==='simulation'?'Simulation · formulaires désactivés':'Aperçu de la version enregistrée'}</strong> <span>${previewContext.status==='draft'?'Brouillon':'Publié'}</span></p>${link(previewContext.editor,'Retour à l’éditeur','light-outline','arrow-left')}</div></aside>`:'';
   app.innerHTML=previewBar+header()+`<main id="contenu" tabindex="-1">${content}</main>`+footer();
   const menu=app.querySelector('.menu-button');
   const nav=app.querySelector('.nav-wrap');
@@ -479,13 +480,14 @@ function adminCollection(kind) {
   const publishedNotice=Number.isInteger(published) && published>0?`${published} fiche${published===1?' publiée':'s publiées'}.`:'';
   showAdmin(title,`<div class="admin-bar"><span>${rows.length} élément${rows.length===1?'':'s'}</span><div class="row-actions">
     ${directory?link('/admin/'+kind+'?import=1','Importer un CSV','light-outline','file-up'):''}
+    ${kind==='pages'?link('/admin/studio','Créer avec Studio','light-outline','layout-grid'):''}
     ${link('/admin/'+kind+'?edit=new','Ajouter','primary','plus')}</div></div>
     ${importedNotice || publishedNotice?`<p class="save-notice" role="status">${importedNotice || publishedNotice}</p>`:''}
     ${drafts?`<form id="directory-publish" class="panel directory-publish"><div><strong>Publication des brouillons</strong><p data-selection-count aria-live="polite"></p></div>
       ${submit('Publier la sélection','check')}${statusBox()}</form>`:''}
     ${rows.length?`<div class="panel table-wrap"><table><thead><tr>${drafts?`<th scope="col" class="selection-cell">${drafts<=directoryBatchLimit?'<input type="checkbox" data-select-drafts aria-label="Sélectionner tous les brouillons">':'Sélection'}</th>`:''}<th>Titre</th><th>Visibilité</th><th>Dernière modification</th><th>Actions</th></tr></thead><tbody>
       ${rows.map(item=>`<tr>${drafts?`<td class="selection-cell">${item.status==='draft'?`<input type="checkbox" data-draft-id="${item.id}" aria-label="Sélectionner ${esc(item.title)}">`:''}</td>`:''}<td><strong>${esc(item.title)}</strong><small>${esc(item.slug)}</small></td><td><span class="state ${item.status==='published'?'published':''}">${item.status==='published'?'Publié':'Brouillon'}</span></td>
-      <td>${formatDate(item.updatedAt)}</td><td><div class="row-actions"><a class="icon-button" title="Modifier" aria-label="Modifier ${esc(item.title)}" href="${editorLink(kind,item.id)}">${icon('pencil')}</a>
+      <td>${formatDate(item.updatedAt)}</td><td><div class="row-actions">${kind==='pages'?link('/admin/studio?id='+item.id,'Studio','light-outline','layout-grid'):''}<a class="icon-button" title="Modifier"  aria-label="Modifier ${esc(item.title)}" href="${editorLink(kind,item.id)}">${icon('pencil')}</a>
       <a class="icon-button" title="Aperçu" aria-label="Aperçu de ${esc(item.title)}" href="${previewLink(kind,item.id)}">${icon('eye')}</a>
       ${canViewPublic(kind,item)?`<a class="icon-button" title="Voir sur le site" aria-label="Voir ${esc(item.title)} sur le site" href="${esc(contentLink(kind,item))}">${icon('arrow-up-right')}</a>`:''}
       ${kind==='pages' && adminData.fixedPages.includes(item.slug)?'':`<button type="button" class="icon-button danger" aria-label="Supprimer ${esc(item.title)}" data-delete="/api/admin/content/${kind}/${item.id}">${icon('trash-2')}</button>`}</div></td></tr>`).join('')}
@@ -623,7 +625,8 @@ async function adminEdit(kind,item) {
   const revisions=item.id?(await api('/api/admin/revisions/'+kind+'/'+item.id)).revisions:[];
   const versionDate=value=>new Intl.DateTimeFormat('fr-CI',{dateStyle:'medium',timeStyle:'short',timeZone:'UTC'}).format(new Date(value.replace(' ','T')+'Z'));
   showAdmin(item.id?'Modifier le contenu':'Ajouter un contenu',`<div class="admin-bar">${link('/admin/'+kind,'Retour à '+adminLabel(kind).toLowerCase(),'light-outline','arrow-left')}${item.id?link(previewLink(kind,item.id),'Aperçu enregistré','light-outline','eye'):''}</div>
-    <form id="editor" class="form panel editor-panel">${config.map(input=>renderEditorInput(input,item,kind)).join('')}
+    ${kind==='pages'&&item.id?link('/admin/studio?id='+item.id,'Ouvrir dans Studio','light-outline','layout-grid'):''}
+    <form id="editor"  class="form panel editor-panel">${config.map(input=>renderEditorInput(input,item,kind)).join('')}
     ${kind==='pages' && item.slug==='accueil'?`<p class="field-hint">Les titres, boutons et chiffres clés de l’accueil sont modifiables dans <a href="/admin/settings">Réglages</a>.</p>`:''}
     ${submit('Enregistrer','check')}${statusBox()}</form>
     ${revisions.length?`<details class="panel revision-panel"><summary>Historique des versions (${revisions.length})</summary><ul>${revisions.map(version=>`<li><div><strong>${esc(version.title)}</strong><small>${versionDate(version.createdAt)} UTC</small></div><button type="button" class="button light-outline" data-revision="${version.id}">${icon('rotate-ccw')}Restaurer</button></li>`).join('')}</ul></details>`:''}`);
@@ -682,6 +685,15 @@ const publicRoutes={
   etablissements:['schools',page=>directory(page,'schools'),item=>directoryDetail(item,false)],
   pages:['pages',null,custom]
 };
+function display(entry,render) {
+  if(entry.layout?.length) {
+    if(entry.layout.some(b=>b.type==='native'))render(entry);
+    else showPublic('',entry.title);
+    const main=app.querySelector('#contenu');
+    mountLayout(main,entry,site,api,{native:[...main.childNodes]});
+  } else render(entry);
+  if (entry.metaTitle) document.title=entry.metaTitle;
+}
 async function adminPreview() {
   const kind=query.get('kind');
   const id=query.get('id');
@@ -697,8 +709,7 @@ async function adminPreview() {
   const render=kind==='pages'
     ? entry.slug==='accueil'?home: (Object.hasOwn(sections,entry.slug)?publicRoutes[entry.slug][1]:custom)
     : collection[1][2];
-  render(entry);
-  if (entry.metaTitle) document.title=entry.metaTitle;
+  display(entry,render);
 }
 async function administration() {
   if (!user || user.role!=='admin') {
@@ -706,8 +717,22 @@ async function administration() {
     if (!user) wireLogin('/admin'+(slug?'/'+encodeURIComponent(slug):'')+location.search);
     return;
   }
+  if(slug==='simulation'){
+    const entry=JSON.parse(sessionStorage.getItem('mic-preview'));
+    if(!entry)return notFound();
+    const {normalizeLayout}=await import('./layout.js');
+    entry.layout=normalizeLayout(entry.layout);
+    previewContext={status:'draft',editor:'/admin/studio'+(entry.id?'?id='+entry.id:'')};
+    display(entry,entry.slug==='accueil'?home:Object.hasOwn(sections,entry.slug)?publicRoutes[entry.slug][1]:custom);
+    app.querySelectorAll('main form').forEach(f=>f.addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation()},true));
+    return;
+  }
   if (slug==='apercu') {await adminPreview();return;}
   adminData=await api('/api/admin');
+  if(slug==='studio'){
+    const {studio}=await import('./studio.js');
+    return studio({app,api,site,adminData,user,icon,id:query.get('id'),pagePath});
+  }
   if (['pages','actions','churches','schools','galleries'].includes(slug)) await adminCollection(slug);
   else if (slug==='media') adminMedia();
   else if (slug==='settings') adminSettings();
@@ -725,15 +750,14 @@ async function init() {
     await (route==='admin'?administration():network());
     return;
   }
-  if (!route) {home();return;}
+  if (!route) {display(getPage('accueil'),home);return;}
   if (!Object.hasOwn(publicRoutes,route)) {notFound();return;}
   const [kind,overview,detail]=publicRoutes[route];
   const entry=slug?lookup(kind,slug):getPage(route);
   const rootPage=route==='pages'?true:getPage(route);
   const render=slug?detail:overview;
   if (!entry || !render || !rootPage) {notFound();return;}
-  render(entry);
-  if (entry.metaTitle) document.title=entry.metaTitle;
+  display(entry,render);
 }
 function custom(page) {showPublic(banner(page)+`<article class="wrap section compact detail">${bodyBlock(page)}</article>`,page.title);}
 init().catch(error=>{app.innerHTML=`<div class="loading"><p>${esc(error.message)}</p><a href="/">Réessayer</a></div>`;});

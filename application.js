@@ -1,3 +1,4 @@
+import { normalizeLayout } from './public/layout.js';
 import express from 'express';
 import multer from 'multer';
 const { DatabaseSync } = process.getBuiltinModule('node:sqlite');
@@ -31,6 +32,12 @@ export function createApplication({directory,store,onPhoto}) {
     CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL, subject TEXT NOT NULL, message TEXT NOT NULL, read INTEGER NOT NULL DEFAULT 0, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
     CREATE TABLE IF NOT EXISTS media (id INTEGER PRIMARY KEY, url TEXT NOT NULL UNIQUE, title TEXT NOT NULL, size INTEGER NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+    CREATE TABLE IF NOT EXISTS studio_drafts (
+      page_id INTEGER REFERENCES content(id) ON DELETE CASCADE,
+      author INTEGER REFERENCES users(id) ON DELETE CASCADE,
+      version INTEGER NOT NULL, payload TEXT NOT NULL, token TEXT NOT NULL,
+      PRIMARY KEY(page_id,author)
+    );
     CREATE TABLE IF NOT EXISTS revisions (id INTEGER PRIMARY KEY, content_id INTEGER NOT NULL REFERENCES content(id) ON DELETE CASCADE, payload TEXT NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
   `);
   if (!db.prepare('PRAGMA table_info(content)').all().some(column=>column.name==='version')) {
@@ -124,7 +131,7 @@ export function createApplication({directory,store,onPhoto}) {
   const cookie = req => ({httpOnly:true, sameSite:'lax', secure:production || req.secure || req.get('x-forwarded-proto')?.split(',')[0]==='https', path:'/'});
   app.disable('x-powered-by');
   app.use((req,res,next) => {
-    res.set({'X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin','X-Frame-Options':'SAMEORIGIN','Content-Security-Policy':"default-src 'self'; img-src 'self' https: http: data:; style-src 'self'; script-src 'self'; font-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'; object-src 'none'"});
+    res.set({'X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin','X-Frame-Options':'SAMEORIGIN','Content-Security-Policy':"default-src 'self'; media-src 'self' https:; img-src 'self' https: http: data:; style-src 'self'; script-src 'self'; font-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'; object-src 'none'"});
     if (req.path.startsWith('/api/')) {
       res.set('Cache-Control','no-store');
       if (!['GET','HEAD','OPTIONS'].includes(req.method) && req.get('sec-fetch-site')==='cross-site') return fail(res,403,'Requête refusée.');
@@ -146,6 +153,10 @@ export function createApplication({directory,store,onPhoto}) {
         OR json_extract(payload,'$.website')=:url
         OR EXISTS (SELECT 1 FROM json_each(payload,'$.images') WHERE value=:url)
       )
+    UNION ALL
+    SELECT 1 FROM content, json_tree(content.payload,'$.layout') AS element
+    WHERE content.kind='pages' AND json_extract(content.payload,'$.status')='published'
+      AND element.key='images' AND EXISTS (SELECT 1 FROM json_each(element.value) WHERE value=:url)
     UNION ALL
     SELECT 1 FROM settings
     WHERE key='site' AND (json_extract(value,'$.facebook')=:url OR json_extract(value,'$.youtube')=:url)
@@ -331,7 +342,8 @@ export function createApplication({directory,store,onPhoto}) {
       return null;
     });
     if (problem) return fail(res,409,problem);
-    res.status(previous?200:201).json({ok:true});
+    const saved=db.prepare('SELECT * FROM content WHERE kind=? AND slug=?').get(kind,entry.slug);
+    res.status(previous?200:201).json(kind==='pages'?{ok:true,page:unpack(saved)}:{ok:true});
   }
   function normalizeContent(kind,body,previous) {
     const entry={};
@@ -355,6 +367,13 @@ export function createApplication({directory,store,onPhoto}) {
       else if (type==='order') entry[key]=value!=null && value!=='' && Number.isInteger(Number(value)) ? Math.min(99999,Math.max(0,Number(value))) : null;
       else entry[key]=plain(value,type==='area'?20000:254);
     }
+    if (kind==='pages') {
+      const layout=body.layout===undefined && previous ? JSON.parse(previous.payload).layout : body.layout;
+      if (layout!=null) {
+        try {entry.layout=normalizeLayout(layout,imageUrl);}
+        catch (error) {return {error:error.message};}
+      }
+    }
     if (!entry.title) return {error:'Ajoutez un titre.'};
     if (entry.email && !isEmail(entry.email)) return {error:'L’adresse e-mail est invalide.'};
     entry.slug=kind==='pages' && previous && fixedPages.includes(previous.slug) ? previous.slug : slugify(entry.slug || entry.title);
@@ -362,6 +381,29 @@ export function createApplication({directory,store,onPhoto}) {
     if (kind==='pages' && entry.slug==='accueil') entry.status='published';
     return {entry};
   }
+  const draftByAuthor=db.prepare('SELECT * FROM studio_drafts WHERE page_id=? AND author=?');
+  app.get('/api/admin/studio/:id',(req,res)=>{
+    const row=draftByAuthor.get(req.params.id,req.user.id);
+    res.set('Cache-Control','no-store').json(row?{token:row.token,page:{...JSON.parse(row.payload),id:row.page_id,version:row.version}}:{});
+  });
+  app.put('/api/admin/studio/:id',(req,res)=>{
+    const previous=findContent.get('pages',req.params.id);
+    if(!previous)return fail(res,404,'Page introuvable.');
+    const body=req.body||{};
+    const {entry,error}=normalizeContent('pages',body,previous);
+    if(error)return fail(res,400,error);
+    const token=randomBytes(16).toString('hex');
+    const saved=transaction(()=>{
+      const latest=findContent.get('pages',previous.id);
+      const draft=draftByAuthor.get(previous.id,req.user.id);
+      if(latest?.version!==body.version||(draft?.token??null)!==(body.draftToken??null))return false;
+      db.prepare('INSERT OR REPLACE INTO studio_drafts(page_id,author,version,payload,token) VALUES (?,?,?,?,?)')
+        .run(previous.id,req.user.id,body.version,JSON.stringify(entry),token);
+      return true;
+    });
+    if(!saved)return fail(res,409,'Page ou copie modifiée ailleurs. Exportez vos blocs avant de recharger.');
+    res.json({token});
+  });
   function saveContent(req,res) {
     const kind=req.params.kind;
     if (!isCollection(kind)) return fail(res,404,'Collection introuvable.');
@@ -371,6 +413,12 @@ export function createApplication({directory,store,onPhoto}) {
     const body=req.body || {};
     const {entry,error}=normalizeContent(kind,body,previous);
     if (error) return fail(res,400,error);
+    if(kind==='pages'&&previous&&body.draftToken){
+      if(draftByAuthor.get(previous.id,req.user.id)?.token!==body.draftToken)return fail(res,409,'Votre copie a changé. Rechargez la page.');
+      storeContent(res,kind,entry,previous,body.version);
+      if(res.statusCode===200)db.prepare('DELETE FROM studio_drafts WHERE page_id=? AND author=? AND token=?').run(previous.id,req.user.id,body.draftToken);
+      return;
+    }
     return storeContent(res,kind,entry,previous,body.version);
   }
   app.post('/api/admin/content/:kind',saveContent);

@@ -21,12 +21,12 @@ test('Netlify conserve les sessions, les fiches et les images privées et détec
   process.env.MIC_ADMIN_EMAIL=email;
   process.env.MIC_ADMIN_PASSWORD=password;
   let cookie;
-  async function call(path,body,authenticated=true) {
+  async function call(path,body,authenticated=true,method) {
     const headers={host:'example.test'};
     if (authenticated && cookie) headers.cookie=cookie;
     const multipart=body instanceof FormData;
     const request=new Request('https://example.test'+path,{
-      method:body?'POST':'GET',
+      method:method||(body?'POST':'GET'),
       body:multipart?body:JSON.stringify(body)
     });
     const bytes=Buffer.from(await request.arrayBuffer());
@@ -54,6 +54,29 @@ test('Netlify conserve les sessions, les fiches et les images privées et détec
   const img=await call(url);
   assert.equal(img.isBase64Encoded,true);
   assert.equal(img.body,gif);
+  const layout=[{type:'group',children:[{type:'image',images:[url]}]}];
+  const path='/api/admin/content/pages';
+  const body={title:'Studio',status:'published',layout};
+  assert.equal((await call(path,body,false)).statusCode,401);
+  assert.equal((await call(path,{...body,layout:[{type:'button',url:'javascript:alert(1)'}]})).statusCode,400);
+  const created=JSON.parse((await call(path,body)).body).page;
+  assert.equal((await call(url,undefined,false)).body,gif);
+  const draft='/api/admin/studio/'+created.id;
+  const copy={...created,title:'Privé'};
+  const {token}=JSON.parse((await call(draft,copy,true,'PUT')).body);
+  assert.ok(token);
+  assert.equal((await call(draft,copy,true,'PUT')).statusCode,409);
+  assert.equal((await call(draft,undefined,false)).statusCode,401);
+  assert.equal(JSON.parse((await call(draft)).body).page.title,'Privé');
+  assert.equal((await call('/api/site')).body.includes('Privé'),false);
+  const update=path+'/'+created.id;
+  const published=JSON.parse((await call(update,{...copy,draftToken:token},true,'PUT')).body).page;
+  assert.equal(published.title,'Privé');
+  assert.deepEqual(JSON.parse((await call(draft)).body),{});
+  assert.equal((await call(update,created,true,'PUT')).statusCode,409);
+  const classic=await call(update,{title:'Classique',status:'draft',version:published.version},true,'PUT');
+  assert.deepEqual(JSON.parse(classic.body).page.layout,layout);
+  assert.equal((await call(url,undefined,false)).statusCode,404);
   const insert=title=>call('/api/admin/content/galleries',{title,images:[url],status:'published'});
   const writes=await Promise.all([insert('Album A'),insert('Album B')]);
   assert.deepEqual(writes.map(result=>result.statusCode).sort(),[201,409]);

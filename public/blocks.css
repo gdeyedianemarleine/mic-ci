@@ -1,0 +1,28 @@
+.pb-root{--accent:#bc5027;overflow-wrap:anywhere;display:flow-root;background:white;color:#17392f}
+.pb-block{min-width:0;margin-inline:auto;--cols:3;--space:20px;--photo:auto;--fit:cover}
+.pb-block:not(.pb-native) :is(h1,h2,h3,h4){font-size:inherit;color:inherit;font-weight:inherit;margin:0}
+.pb-block.pb-heading{font:800 38px/1.15 Manrope,sans-serif}
+.pb-text p,.pb-quote blockquote,.pb-heading{white-space:pre-line}
+.pb-block.pb-text{line-height:1.75}
+.pb-block blockquote{border-left:4px solid var(--accent);padding-left:20px;margin:0}
+.pb-block cite,.pb-block small{display:block;font-size:.85em}
+.pb-block summary{font-weight:700;cursor:pointer;padding:14px 0}
+.pb-block details{border-bottom:1px solid #8885;padding:0 0 8px}
+.pb-block hr{margin:0;border:none;border-top:1px solid}
+.pb-grid,.pb-group{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:var(--space);flex-wrap:wrap;align-items:center}
+.pb-group{--cols:1}
+.pb-group>.pb-block{width:100%;flex:1 1 220px}
+.pb-block .pb-cta{display:inline-block;border:none;background:var(--accent);color:white;border-radius:8px;padding:.8em 1.5em;font-weight:700}
+.pb-cta:hover,.pb-card:hover{filter:brightness(.9)}
+.pb-card{border:1px solid #8884;overflow:hidden;border-radius:12px;background:white;color:#17392f;height:100%}
+.pb-card strong,.pb-card small{display:block;padding:10px 14px}
+.pb-image img,.pb-grid img,.pb-video video,.pb-audio audio,.pb-block progress{display:block;width:100%;height:var(--photo);object-fit:var(--fit);border-radius:inherit;accent-color:var(--accent)}
+.pb-block[data-shadow=soft]{box-shadow:0 6px 24px #132d241c}
+.pb-block[data-shadow=deep]{box-shadow:0 15px 40px #132d2438}
+@media(prefers-reduced-motion:no-preference){
+.pb-block[data-motion=fade]{animation:pbFade .6s both}
+.pb-block[data-motion=rise]{animation:pbRise .6s both}
+.pb-block[data-motion=zoom]{animation:pbZoom .6s both}}
+@keyframes pbFade{from{opacity:0}}
+@keyframes pbRise{from{opacity:0;transform:translateY(20px)}}
+@keyframes pbZoom{from{opacity:0;transform:scale(.92)}}

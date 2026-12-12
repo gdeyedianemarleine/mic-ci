@@ -7,7 +7,7 @@
     "test": "node --test tests/*.test.js",
     "start": "node --no-warnings=ExperimentalWarning server.js",
     "build": "node scripts/assets.js",
-    "check": "node --check application.js && node --check netlify/functions/api.mjs && node --check server.js && node --check directory-csv.js && node --check public/app.js && node --check public/globe.js"
+    "check": "node --check application.js && node --check netlify/functions/api.mjs && node --check server.js && node --check directory-csv.js && node --check public/app.js && node --check public/globe.js && node --check public/studio.js && node --check public/blocks.js && node --check public/layout.js"
   },
   "engines": {
     "node": ">=22.13.0"

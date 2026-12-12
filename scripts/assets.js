@@ -8,7 +8,7 @@ for (const family of ['inter','manrope']) {
   copyFileSync(`node_modules/@fontsource-variable/${family}/LICENSE`,`public/assets/licenses/${family}.txt`);
 }
 copyFileSync('node_modules/lucide-static/LICENSE','public/assets/licenses/lucide.txt');
-const names = 'arrow-right arrow-up-right eye file-up download menu x map-pin church graduation-cap book-open heart-handshake globe image layout-dashboard files images settings users inbox log-out circle-play pause rotate-ccw search chevron-right chevron-left plus check mail phone landmark heart-pulse coins school arrow-left image-plus send lock panel-left clock facebook youtube map building-2 pencil trash-2 instagram navigation hand-heart'.split(' ');
+const names = 'layout-grid heading type mouse-pointer-click music list quote list-collapse minus move-vertical chart-no-axes-column monitor tablet smartphone redo-2 undo-2 copy layers move-up move-down grip-vertical save arrow-right arrow-up-right eye file-up download menu x map-pin church graduation-cap book-open heart-handshake globe image layout-dashboard files images settings users inbox log-out circle-play pause rotate-ccw search chevron-right chevron-left plus check mail phone landmark heart-pulse coins school arrow-left image-plus send lock panel-left clock facebook youtube map building-2 pencil trash-2 instagram navigation hand-heart'.split(' ');
 const icons = {};
 for (const name of names) {
   let svg = readFileSync(`node_modules/lucide-static/icons/${name}.svg`,'utf8');
