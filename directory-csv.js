@@ -6,7 +6,7 @@ export const directoryKinds = ['churches', 'schools'];
 export const directoryLimit = 500;
 const labels = {
   title:'nom', slug:'slug', city:'ville', region:'région', address:'adresse',latitude:'latitude',longitude:'longitude',
-  phone:'téléphone', email:'email', website:'site', body:'description', type:'type'
+  phone:'téléphone', email:'email', website:'site', mapUrl:'google maps', cover:'photo', body:'description', type:'type'
 };
 
 export class DirectoryCsvError extends Error {}
@@ -85,7 +85,7 @@ export function planDirectoryImport(kind, source, existing, slugify, normalizeCo
       rowResult('invalid','Le nombre de cellules ne correspond pas aux en-têtes.');
       continue;
     }
-    const tooLong=options.find(([key,,type])=>(values[key]?.length || 0)>(type==='area'?20000:key==='website'?1500:254));
+    const tooLong=options.find(([key,,type])=>(values[key]?.length || 0)>(type==='area'?20000:['url','image'].includes(type)?1500:254));
     if (tooLong) {
       rowResult('invalid',`La valeur « ${labels[tooLong[0]]} » est trop longue.`);
       continue;

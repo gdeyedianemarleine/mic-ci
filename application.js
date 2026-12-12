@@ -374,6 +374,8 @@ export function createApplication({directory,store,onPhoto}) {
       else if (type==='order') entry[key]=value!=null && value!=='' && Number.isInteger(Number(value)) ? Math.min(99999,Math.max(0,Number(value))) : null;
       else entry[key]=plain(value,type==='area'?20000:254);
     }
+    if(kind==='schools' && plain(body.mapUrl) && !/^https:\/\/(?:www\.google\.com\/maps\/|maps\.app\.goo\.gl\/|maps\.google\.com\/)/i.test(entry.mapUrl))
+      return {error:'Saisissez un lien Google Maps HTTPS valide.'};
     if(kind==='churches'&&(entry.latitude||entry.longitude)&&!locate(entry,places))return {error:'Saisissez une latitude et une longitude valides en Côte d’Ivoire.'};
     if(kind==='galleries' && body.video && !entry.video.startsWith('https://'))return {error:'Utilisez un lien vidéo HTTPS.'};
     if (kind==='pages') {

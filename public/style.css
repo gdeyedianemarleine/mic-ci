@@ -153,6 +153,7 @@ h3{font-size:1.45rem}
 .directory-card{padding:1.3rem;border-radius:11px;border:1px solid var(--line);background:var(--paper);display:grid;justify-items:start;gap:.75rem}
 .directory-tag{font-size:.75rem;color:var(--muted);font-weight:700}
 .directory-tag:empty{display:none}
+.directory-card>img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px}
 .directory-card p{display:flex;align-items:center;gap:.4rem;color:var(--muted)}
 .directory-card p svg{width:16px;height:16px}
 .directory-link{margin-top:1.3rem}

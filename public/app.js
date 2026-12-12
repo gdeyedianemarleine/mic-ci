@@ -150,6 +150,7 @@ function directory(page,kind) {
   const entries=site[kind];
   const tags=churches?[...new Set(entries.map(item=>item.region).filter(Boolean))].sort():['Primaire','Collège','Université','Théologie'];
   const cards=entries.map(item=>`<article class="directory-card" data-category="${esc(churches?item.region:item.type)}" data-searchable="${esc([item.title,item.city,item.region,item.type,item.address].filter(Boolean).join(' '))}">
+    ${!churches&&item.cover?image(item.cover,item.title):''}
     <span class="stat-icon">${icon(churches?'church':item.type==='Théologie'?'book-open':'graduation-cap')}</span><span class="directory-tag">${esc(churches?item.region:item.type)}</span><h3>${esc(item.title)}</h3>
     ${item.city?`<p>${icon('map-pin')}${esc(item.city)}</p>`:''}<a class="text-link" href="/${churches?'eglises':'etablissements'}/${encodeURIComponent(item.slug)}">Voir la fiche ${icon('arrow-right')}</a></article>`).join('');
   showPublic(banner(page)+`<section class="wrap section compact">${bodyBlock(page)}${churches?'<div class="ci-directory">'+networkMap(entries)+'</div>':''}${entries.length?`
@@ -162,7 +163,8 @@ function directory(page,kind) {
 }
 function directoryDetail(item,churches) {
   showPublic(banner({...item,eyebrow:churches?item.region:item.type,intro:item.city},churches?'/eglises':'/etablissements')+`<div class="wrap section compact detail">
-    ${bodyBlock(item)}${churches&&item.position?'<p class="ci-address">'+(item.position.approximate?'Centre de la localité · position approximative':'Position GPS de l’église')+' · <a href="https://www.openstreetmap.org/?mlat='+item.position.lat+'&amp;mlon='+item.position.lon+'">Voir sur OpenStreetMap ↗</a></p>':''}<div class="contact-lines detail-contact">${item.address?`<p>${icon('map-pin')}${esc(item.address)}</p>`:''}${safeContact(item.email,item.phone)}${item.website?`<a href="${esc(item.website)}">${icon('arrow-up-right')}Site ou lien de contact</a>`:''}</div></div>`,item.title);
+    ${!churches&&item.cover?`<div class="detail-image">${image(item.cover,item.title)}</div>`:''}
+    ${bodyBlock(item)}${!churches&&item.mapUrl?`<p class="ci-address"><a href="${esc(item.mapUrl)}" target="_blank" rel="noopener noreferrer">Voir le lieu et les photos sur Google Maps ↗</a></p>`:''}${churches&&item.position?'<p class="ci-address">'+(item.position.approximate?'Centre de la localité · position approximative':'Position GPS de l’église')+' · <a href="https://www.openstreetmap.org/?mlat='+item.position.lat+'&amp;mlon='+item.position.lon+'">Voir sur OpenStreetMap ↗</a></p>':''}<div class="contact-lines detail-contact">${item.address?`<p>${icon('map-pin')}${esc(item.address)}</p>`:''}${safeContact(item.email,item.phone)}${item.website?`<a href="${esc(item.website)}">${icon('arrow-up-right')}Site ou lien de contact</a>`:''}</div></div>`,item.title);
 }
 function gallery(page) {
   showPublic(banner(page)+`<section class="wrap section compact">${bodyBlock(page)}${filters(site.categories)}<div class="cards" data-results>${site.galleries.map(item=>`<article class="action-card" data-category="${esc(item.category)}">
