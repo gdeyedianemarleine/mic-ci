@@ -1,3 +1,4 @@
+import {churchRail,wireRail} from './places.js';
 import {drawChurches,mapMarkup} from './church-map.js';
 import {mountGlobe} from './globe.js';
 import {esc} from './blocks.js';
@@ -46,7 +47,7 @@ export function siteFrame({site,getPage,icon,pagePath,safeContact},landing=false
   return {header,footer,label};
 }
 
-export function homepage({page,site,showPublic,getPage,icon,textBlock,safeContact,pagePath,illustration}){
+export function homepage({page,site,showPublic,getPage,icon,textBlock,safeContact,pagePath,placeCards}){
   const lang=new URLSearchParams(location.search).get('lang');
   const tr=(fr,en,ko)=>lang==='en'?en:lang==='ko'?ko:fr;
   const s=site.settings,mission=getPage('mission'),schools=getPage('etablissements'),network=getPage('eglises');
@@ -58,7 +59,7 @@ export function homepage({page,site,showPublic,getPage,icon,textBlock,safeContac
   const photos=albums.flatMap(a=>{
     const shared={title:a.title,category:a.category,album:a.slug};
     const items=[...new Set([...a.images,...(!a.images.length&&!a.video?[a.cover]:[])].filter(Boolean))]
-      .map(src=>({...shared,src,type:'photo',caption:illustration(src)?' · Illustration':''}));
+      .map(src=>({...shared,src,type:'photo',caption:''}));
     if(a.video)items.push({...shared,type:'video',src:a.video,cover:a.cover,caption:' · Vidéo'});
     return items;
   });
@@ -70,7 +71,7 @@ export function homepage({page,site,showPublic,getPage,icon,textBlock,safeContac
   const info=(title,desc)=>'<div><h3>'+esc(title)+'</h3><p>'+esc(desc)+'</p></div>';
   const actionUrl=a=>'/actions/'+encodeURIComponent(a.slug);
   const carousel=slides.length?`<div class="mh-show" aria-label="Diaporama">
-    ${slides.map((a,i)=>`<a class="mh-slide" href="${actionUrl(a)}" ${i?'hidden':''}><div><span class="mh-num">${String(i+1).padStart(2,'0')}</span><div class="mh-kicker">${esc(a.category)}</div><h3>${esc(a.title)}</h3><p>${esc(a.intro)}</p>${illustration(a.cover)?'<small>Image d’illustration</small>':''}</div><img src="${esc(a.cover)}" alt="" loading="lazy"></a>`).join('')}
+    ${slides.map((a,i)=>`<a class="mh-slide" href="${actionUrl(a)}" ${i?'hidden':''}><div><span class="mh-num">${String(i+1).padStart(2,'0')}</span><div class="mh-kicker">${esc(a.category)}</div><h3>${esc(a.title)}</h3><p>${esc(a.intro)}</p></div><img src="${esc(a.cover)}" alt="" loading="lazy"></a>`).join('')}
     ${slides.length>1?`<button data-step="-1" aria-label="Précédent">‹</button><button data-step="1" aria-label="Suivant">›</button><div class="mh-dots">${slides.map((a,i)=>'<button data-to="'+i+'" aria-label="'+esc(a.title)+'"></button>').join('')}<button data-stop aria-label="Pause du diaporama">Ⅱ</button></div>`:''}</div>`:'';
   const stats=attributes.map(([v,k])=>`<div><b>${esc(s[v])}</b>${esc(s[k])}</div>`).join('');
   const counts=[['churches',network],['schools',schools],['actions',getPage('actions')],['galleries',getPage('galerie')]].filter(([k,p])=>p&&site[k].length);
@@ -89,7 +90,6 @@ export function homepage({page,site,showPublic,getPage,icon,textBlock,safeContac
   const body=`<div class="mh-home">
   <section class="spotlight" aria-label="À la une">
     ${[{cover:s.heroPhoto||'/assets/education.webp',title:page.title},...slides].map((a,i)=>`<img class="story-photo" alt="" src="${esc(a.cover)}" ${i?'hidden':'fetchpriority="high"'}>`).join('')}
-    <small class="story-credit" ${s.heroPhoto&&!illustration(s.heroPhoto)?'hidden':''}>Image d’illustration</small>
     <div class="mh-width mh-title"><div class="mh-story"><div class="mh-kicker">${esc(page.eyebrow)}</div>
       <h1>${esc(tr(s.heroTitle,'One faith that unites. One mission that transforms.','하나로 모으는 믿음, 세상을 변화시키는 선교.'))}${lang==='en'||lang==='ko'?'':' <em>'+esc(s.heroAccent)+'</em>'}</h1>
       <p>${esc(tr(page.intro||s.heroText,'Serving God and communities through faith, education and solidarity across Côte d’Ivoire.','코트디부아르 전역에서 신앙과 교육, 나눔을 통해 하나님과 지역사회를 섬깁니다.'))}</p>
@@ -116,7 +116,7 @@ export function homepage({page,site,showPublic,getPage,icon,textBlock,safeContac
     <div class="mh-width network-text"><div class="mh-kicker">${esc(s.networkLabel)}</div>
       <h2>${esc(s.networkTitle)}</h2><p>${esc(s.networkText)}</p>
       <div class="mh-buttons"><a href="/eglises">${esc(s.secondaryCta)} →</a></div></div>
-    </section><div class="mh-width"><div class="mh-roster">${site.churches.slice(0,24).map(c=>'<a href="/eglises/'+encodeURIComponent(c.slug)+'">'+info(c.title,c.city)+'</a>').join('')}</div></div></div>`:''}
+    </section><div class="mh-width">${site.churches.length?churchRail(placeCards('churches'),icon):''}</div></div>`:''}
   ${getPage('actions')?section('actions',s.featuredTitle,carousel+'<div class="mh-cols mh-cards">'+cards.map(a=>`<a href="${actionUrl(a)}">${a.cover?'<img loading="lazy" alt="" src="'+esc(a.cover)+'">':''}<div><small>${esc(a.category)}</small><h3>${esc(a.title)}</h3><p>${esc(a.intro)}</p><b>${tr('En savoir plus','Learn more','더 보기')} →</b></div></a>`).join('')+'</div><a class="mh-link" href="/actions">'+esc(getPage('actions').title)+' →</a>',true,s.featuredLabel):''}
   ${section('chiffres',s.statsTitle,`<div class="mh-stats">${stats}</div><div class="mh-bars">${bars}</div>${bars?'<small>'+tr('Fiches publiées sur le site','Published entries','게시된 항목')+'</small>':''}`)}
   ${schools?section('formation',tr(s.schoolHeading,'Education and theological training','교육 및 신학 훈련'),`<p>${esc(schools.intro)}</p><div class="mh-table">${['Primaire','Collège','Université','Théologie'].map((t,i)=>'<a href="/etablissements"><b>'+t+'</b><span>'+esc(['Écoles primaires','Enseignement secondaire','Enseignement supérieur','École de théologie'][i])+' →</span></a>').join('')}</div>${textBlock(schools.body)}<div class="mh-roster school-roster">${site.schools.map(c=>`<a href="/etablissements/${encodeURIComponent(c.slug)}">${info(c.title,c.city+' →')}</a>`).join('')}</div><a class="mh-link" href="/etablissements">${esc(schools.title)} →</a>`,true):''}
@@ -134,8 +134,9 @@ export function homepage({page,site,showPublic,getPage,icon,textBlock,safeContac
   if(network)for(const map of root.querySelectorAll('.ci-map')){
     drawChurches(map,site.churches);
   }
+  wireRail(root);
   if(network)mountGlobe(root.querySelector('.mh-world'));
-  if(slides.length)wireStories(root.querySelector('.mh-title'),illustration);
+  if(slides.length)wireStories(root.querySelector('.mh-title'));
   document.querySelector('.mh-head nav').onclick=()=>{const b=document.querySelector('.menu-button');if(b.getAttribute('aria-expanded')==='true')b.click()};
   if(slides.length>1)wireSlides(root.querySelector('.mh-show'));
   if(getPage('galerie'))wireGallery(root,photos,tr);
@@ -157,16 +158,14 @@ export function homepage({page,site,showPublic,getPage,icon,textBlock,safeContac
   if(location.hash)requestAnimationFrame(()=>document.getElementById(location.hash.slice(1))?.scrollIntoView());
 }
 
-function wireStories(box,illustration){
+function wireStories(box){
   const images=box.parentElement.querySelectorAll('.story-photo');
-  const credit=box.parentElement.querySelector('.story-credit');
   const slides=[...box.querySelectorAll('.mh-story')],buttons=[...box.querySelectorAll('[data-story]')];
 
   let index=0,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches;
   function show(n){
     index=(n+slides.length)%slides.length;
     images.forEach((image,i)=>image.hidden=i!==index);
-    credit.hidden=!illustration(images[index].getAttribute('src'));
     slides.forEach((slide,i)=>{slide.inert=index!==i;buttons[i].setAttribute('aria-pressed',String(index===i))});
 
   }

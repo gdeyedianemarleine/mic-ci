@@ -1,3 +1,4 @@
+import {placeArt,churchRail,wireRail} from './places.js';
 import {networkMap,drawChurches,editMap} from './church-map.js';
 import { mount as mountLayout } from './blocks.js';
 import icons from './icons.js';
@@ -42,8 +43,7 @@ function textBlock(value='') {
   }).join('');
 }
 const image=(url,alt)=>url?`<img src="${esc(url)}" alt="${esc(alt)}" loading="lazy">`:'';
-const illustration=url=>/^\/assets\/(solidarite|education|theologie|sante|finances)\.webp$/.test(url || '');
-const photo=(url,alt,type)=>url?image(url,alt)+(illustration(url)?'<span class="image-credit">Illustration</span>':''):`<span class="picture-placeholder">${icon(kindIcons[type]||'image')}</span>`;
+const photo=(url,alt,type)=>url?image(url,alt):`<span class="picture-placeholder">${icon(kindIcons[type]||'image')}</span>`;
 const safeContact=(email,phone)=>`${email?`<a href="mailto:${esc(email)}">${icon('mail')}${esc(email)}</a>`:''}${phone?`<a href="tel:${esc(phone.replace(/[^+\d]/g,''))}">${icon('phone')}${esc(phone)}</a>`:''}`;
 function showPublic(content,title='',chrome={}) {
   document.title=title?`${title} · ${site.settings.shortName}`:`${site.settings.name} · ${site.settings.shortName}`;
@@ -77,7 +77,7 @@ function actionCard(item) {
     <a class="text-link" href="/actions/${encodeURIComponent(item.slug)}">En savoir plus ${icon('arrow-right')}</a></div></article>`;
 }
 function home(page=getPage('accueil')) {
-  homepage({page,site,showPublic,getPage,icon,textBlock,safeContact,pagePath,illustration});
+  homepage({page,site,showPublic,getPage,icon,textBlock,safeContact,pagePath,placeCards});
 }
 function banner(page,back='') {
   return `<section class="sub-hero"><div class="wrap">${back?`<a class="back-link" href="${back}">${icon('arrow-left')} Retour</a>`:''}${page.eyebrow?`<p class="eyebrow"><span></span>${esc(page.eyebrow)}</p>`:''}<h1>${esc(page.title)}</h1>${page.intro?`<p>${esc(page.intro)}</p>`:''}</div></section>`;
@@ -102,6 +102,10 @@ function wireFilters(scope=app) {
       item.hidden=(category && item.dataset.category!==category) || (term && !normalize(item.dataset.searchable || item.textContent).includes(term));
       if (!item.hidden) shown++;
     }
+    if(group.classList.contains('church-track')){
+      group.scrollLeft=0;
+      group.parentElement.hidden=!shown;
+    }
     const map=scope.querySelector('.ci-directory .ci-static');
     if(map)drawChurches(map,site.churches.filter((_,i)=>!group.children[i].hidden));
     if (noResults) noResults.hidden=Boolean(shown);
@@ -121,7 +125,7 @@ function actions(page) {
 }
 function actionDetail(item) {
   const associated=item.category==='Éducation' || item.category==='Théologie';
-  showPublic(banner({...item,eyebrow:item.category},'/actions')+`<article class="wrap section compact detail">${item.cover?`<div class="detail-image">${image(item.cover,item.title)}${illustration(item.cover)?'<span class="image-credit">Illustration</span>':''}</div>`:''}${bodyBlock(item)}${associated && getPage('etablissements')?link('/etablissements','Voir les établissements','light-outline'):''}</article>`,item.title);
+  showPublic(banner({...item,eyebrow:item.category},'/actions')+`<article class="wrap section compact detail">${item.cover?`<div class="detail-image">${image(item.cover,item.title)}</div>`:''}${bodyBlock(item)}${associated && getPage('etablissements')?link('/etablissements','Voir les établissements','light-outline'):''}</article>`,item.title);
 }
 function placeKey(kind,item) {
   return [kind,item.id,item.createdAt].join('/');
@@ -131,25 +135,72 @@ function placePhotos(kind,item) {
   const urls=[item.cover,...(item.images||[]),...albums.flatMap(a=>[a.cover,...a.images])];
   return [...new Set(urls.filter(Boolean))];
 }
+function placeCards(kind){
+  const churches=kind==='churches';
+  return site[kind].map(item=>{
+    const url=placePhotos(kind,item)[0];
+    const title=churches&&item.title===item.title.toUpperCase()&&item.title.startsWith('EGLISE MIC-CI ')?'Église MIC-CI · '+item.city:item.title;
+    return `<article class="directory-card" data-category="${esc(churches?item.region:item.type)}" data-searchable="${esc([item.title,item.city,item.region,item.type,item.address].filter(Boolean).join(' '))}">
+      <a class="place-link" href="/${churches?'eglises':'etablissements'}/${encodeURIComponent(item.slug)}">
+        <div class="place-visual">${url?image(url,item.title):placeArt(item,!churches)}</div>
+        <div class="place-info"><span>${icon(churches?'map-pin':'graduation-cap')}${esc(churches?item.city:item.type)}</span>
+        <h3>${esc(title)}</h3><span class="text-link">Voir la fiche ${icon('arrow-right')}</span></div>
+      </a></article>`;
+  }).join('');
+}
 function directory(page,kind) {
   const churches=kind==='churches';
   const entries=site[kind];
   const tags=churches?[...new Set(entries.map(item=>item.region).filter(Boolean))].sort():['Primaire','Collège','Université','Théologie'];
-  const cards=entries.map(item=>`<article class="directory-card" data-category="${esc(churches?item.region:item.type)}" data-searchable="${esc([item.title,item.city,item.region,item.type,item.address].filter(Boolean).join(' '))}">
-    <a class="place-link" href="/${churches?'eglises':'etablissements'}/${encodeURIComponent(item.slug)}">
-    ${image(placePhotos(kind,item)[0],item.title)}
-    <span class="stat-icon">${icon(churches?'church':item.type==='Théologie'?'book-open':'graduation-cap')}</span><span class="directory-tag">${esc(churches?item.region:item.type)}</span><h3>${esc(item.title)}</h3>
-    ${item.city?`<p>${icon('map-pin')}${esc(item.city)}</p>`:''}<span class="text-link">Voir la fiche ${icon('arrow-right')}</span></a></article>`).join('');
+  const cards=placeCards(kind);
   showPublic(banner(page)+`<section class="wrap section compact">${bodyBlock(page)}${churches?'<div class="ci-directory">'+networkMap(entries)+'</div>':''}${entries.length?`
     <label class="search">${icon('search')}<input type="search" data-search placeholder="${churches?'Nom d’église, ville ou région':'Nom d’établissement ou ville'}" aria-label="Rechercher dans l’annuaire"></label>
-    ${tags.length?filters(tags):''}<div class="cards" data-results>${cards}</div>${noResults()}`:
+    ${tags.length?filters(tags):''}${churches?churchRail(cards,icon,true):'<div class="cards" data-results>'+cards+'</div>'}${noResults()}`:
     empty(churches?'L’annuaire des églises est en préparation.':'L’annuaire des établissements est en préparation.',churches?'Les fiches des églises apparaîtront ici après leur publication.':'Les fiches des établissements apparaîtront ici après leur publication.',churches?'church':'school')}
     ${churches?`<div class="directory-link">${link('/reseau','Accéder à l’espace des églises','light-outline','arrow-right','users')}</div>`:''}</section>`,page.title);
   wireFilters();
+  if(churches)wireRail(app);
   if(churches&&!entries.length)drawChurches(app.querySelector('.ci-directory .ci-static'),entries);
 }
 function photoDialog(){
   return `<dialog class="lightbox"><div><button class="close-modal" type="button" aria-label="Fermer">${icon('x')}</button><button class="prev-photo" type="button" aria-label="Photo précédente">${icon('chevron-left')}</button><img alt=""><button class="next-photo" type="button" aria-label="Photo suivante">${icon('chevron-right')}</button><p aria-live="polite"></p></div></dialog>`;
+}
+// Modèle commun, alimenté par la fiche et les albums de chaque établissement.
+function schoolPage(item,photos,gallery){
+  const map=item.mapUrl?`<a class="campus-map" href="${esc(item.mapUrl)}" target="_blank" rel="noopener noreferrer">Voir sur Google Maps ${icon('arrow-up-right')}</a>`:'';
+  const ask=getPage('contact')?`<a class="campus-ask" href="/contact?ecole=${encodeURIComponent(item.slug)}#contact-form">Demander des renseignements ${icon('arrow-right')}</a>`:'';
+  const description=(item.body||'').split(/\n(?=#{1,3} )/);
+  const lead=description[0].trim().startsWith('#')?'':description.shift()?.trim();
+  const others=site.schools.filter(s=>s.slug!==item.slug);
+  const contact=safeContact(item.email,item.phone);
+  const hero=photos.length?`<button class="campus-cover" data-photo="0" aria-label="Agrandir la photo de l’établissement">${image(photos[0],item.title)}</button>`:placeArt(item,true);
+  showPublic(`<div class="campus">
+    <a class="campus-back" href="/etablissements">${icon('arrow-left')} Tous les établissements</a>
+    <header class="campus-hero">
+      <div class="campus-intro"><span>${icon('graduation-cap')}${esc(item.type)} · ${esc(site.settings.shortName)}</span>
+        <h1>${esc(item.title)}</h1>
+        ${item.city?`<p>${icon('map-pin')} ${esc(item.city)}</p>`:''}
+        ${ask}
+      </div><div class="campus-scene">${hero}</div>
+    </header>
+    <div class="campus-body">
+      <div class="campus-copy">
+        <div class="mh-kicker">L’établissement</div>
+        <h2>Présentation</h2>
+        <div class="prose">${textBlock(lead||item.title)}</div>
+        ${description.map(part=>`<div class="campus-section prose">${textBlock(part)}</div>`).join('')}
+      </div>
+      <aside class="campus-practical"><h2>Informations pratiques</h2>
+        <div class="campus-row">${icon('map-pin')}<div><strong>Localisation</strong><p>${esc(item.address||item.city||site.settings.country)}</p>${map}</div></div>
+        <div class="campus-row">${icon('book-open')}<div><strong>Enseignement</strong><p>${esc(item.type)}</p></div></div>
+        ${contact||item.website?`<div class="campus-row">${icon('mail')}<div><strong>Contact</strong>${contact}${item.website?`<a href="${esc(item.website)}">Site web ↗</a>`:''}</div></div>`:''}
+        ${photos.length?'<a href="#photos">Voir les photos ↓</a>':''}
+      </aside>
+    </div>
+    ${gallery}
+    ${others.length?`<section class="campus-more"><h2>Les autres établissements</h2>${others.map(s=>`<a href="/etablissements/${encodeURIComponent(s.slug)}">${esc(s.title)}${icon('arrow-right')}</a>`).join('')}</section>`:''}
+    </div>`,item.title);
+  wirePhotos(item,photos);
 }
 function directoryDetail(item,churches) {
   const photos=placePhotos(churches?'churches':'schools',item);
@@ -160,8 +211,9 @@ function directoryDetail(item,churches) {
   const details=item.body?`<article class="place-panel"><h2>Présentation</h2>${bodyBlock(item)}</article>`:'';
   const map=item.mapUrl?`<a href="${esc(item.mapUrl)}" target="_blank" rel="noopener noreferrer">Lieu et photos sur Google Maps ↗</a>`:'';
   const gps=pos?`<p class="ci-address">${pos.approximate?'Centre de la localité · position approximative':'Position GPS de l’église'}<br><a href="https://www.openstreetmap.org/?mlat=${pos.lat}&amp;mlon=${pos.lon}">${pos.lat}, ${pos.lon} · OpenStreetMap ↗</a></p>`:'';
-  const gallery=photos.length?`<section class="place-panel place-album"><h2>En images · ${photos.length}</h2>
+  const gallery=photos.length?`<section id="photos" class="place-panel place-album"><h2>En images · ${photos.length}</h2>
     <div class="cards album">${photos.map((url,i)=>`<button type="button" data-photo="${i}" aria-label="Agrandir la photo ${i+1}">${image(url,item.title+' · Photo '+(i+1))}</button>`).join('')}</div>${photoDialog()}</section>`:'';
+  if(!churches)return schoolPage(item,photos,gallery);
   showPublic(banner({...item,eyebrow:heading,intro:location},churches?'/eglises':'/etablissements')+`
     <div class="wrap place-layout">${details}
     <section class="place-panel"><h2>Informations pratiques</h2>
@@ -232,6 +284,11 @@ function contact(page) {
     <label class="honey" aria-hidden="true">Site web<input type="text" name="website" tabindex="-1" autocomplete="off"></label>
     ${submit('Envoyer le message','send')}${statusBox()}</form></section>`,page.title);
   const form=app.querySelector('#contact-form');
+  const school=site.schools.find(s=>s.slug===query.get('ecole'));
+  if(school){
+    form.elements.subject.value=('Renseignements — '+school.title).slice(0,180);
+    form.scrollIntoView({block:'center'});
+  }
   if (previewContext) {
     for (const control of form.elements) control.disabled=true;
     setStatus(form,'Formulaire désactivé pendant l’aperçu.');

@@ -60,11 +60,11 @@ export const seed = {
   churches:[],
   schools:[],
   galleries:[
-    {title:'Solidarité et engagement',slug:'solidarite',category:'Solidarité',intro:'Image d’illustration pour présenter le domaine de la solidarité.',cover:'/assets/solidarite.webp',images:['/assets/solidarite.webp'],status:'published'},
-    {title:'Éducation et apprentissage',slug:'education',category:'Éducation',intro:'Image d’illustration pour présenter le domaine de l’éducation.',cover:'/assets/education.webp',images:['/assets/education.webp'],status:'published'},
-    {title:'Théologie et formation',slug:'theologie',category:'Théologie',intro:'Image d’illustration pour présenter la formation théologique.',cover:'/assets/theologie.webp',images:['/assets/theologie.webp'],status:'published'},
-    {title:'Santé et prévention',slug:'sante',category:'Santé',intro:'Image d’illustration pour présenter le domaine de la santé communautaire.',cover:'/assets/sante.webp',images:['/assets/sante.webp'],status:'published'},
-    {title:'Finances et accompagnement',slug:'finances',category:'Finances',intro:'Image d’illustration pour présenter le domaine des finances.',cover:'/assets/finances.webp',images:['/assets/finances.webp'],status:'published'}
+    {title:'Solidarité et engagement',slug:'solidarite',category:'Solidarité',intro:'',cover:'/assets/solidarite.webp',images:['/assets/solidarite.webp'],status:'published'},
+    {title:'Éducation et apprentissage',slug:'education',category:'Éducation',intro:'',cover:'/assets/education.webp',images:['/assets/education.webp'],status:'published'},
+    {title:'Théologie et formation',slug:'theologie',category:'Théologie',intro:'',cover:'/assets/theologie.webp',images:['/assets/theologie.webp'],status:'published'},
+    {title:'Santé et prévention',slug:'sante',category:'Santé',intro:'',cover:'/assets/sante.webp',images:['/assets/sante.webp'],status:'published'},
+    {title:'Finances et accompagnement',slug:'finances',category:'Finances',intro:'',cover:'/assets/finances.webp',images:['/assets/finances.webp'],status:'published'}
   ],
   posts:[]
 };
