@@ -239,20 +239,29 @@ export async function studio({app,site,adminData,api,icon,user,id,kind,contentLi
   }
   function assistant(){
     const d=openTool('Assistant IA',`<form><label>Décrivez la page ou la section<textarea required maxlength="2000" rows="4" placeholder="Une page sur les écoles, avec un formulaire d’inscription, une FAQ et une animation en fondu"></textarea></label>
-      <select aria-label="Moteur"><option value="local">Local · composition guidée</option><option value="remote" ${adminData.aiEnabled?'':'disabled'}>OpenAI · rédaction libre ${adminData.aiEnabled?'':'(clé serveur requise)'}</option></select>
-      <p>Le mode local assemble des modèles selon les thèmes détectés. Placez le titre entre guillemets. Avec OpenAI, la consigne et le titre de la page sont transmis au service.</p>
+      <select aria-label="Moteur"><option value="local">Local · composition guidée</option><option value="remote" ${adminData.aiEnabled?'':'disabled'}>${adminData.aiGateway?'Netlify AI Gateway · OpenAI':'OpenAI'} · rédaction libre ${adminData.aiEnabled?'':'(clé serveur requise)'}</option></select>
+      <p>Le mode local assemble des modèles selon les thèmes détectés. Placez le titre entre guillemets. Avec OpenAI, le titre et votre consigne sont envoyés au service. Chaque génération peut consommer des crédits.</p>
+      <label class="refine" hidden><input type="checkbox"> Retravailler la proposition affichée en la transmettant à OpenAI</label>
       <button>Proposer une composition</button><output role="status"></output></form>
       <div class="proposal" inert></div><button class="animate-only" hidden>Appliquer seulement l’animation au bloc sélectionné</button> <button class="apply"  hidden>Ajouter à la page</button>`);
     const form=d.querySelector('form'),out=d.querySelector('output'),apply=d.querySelector('.apply'),preview=d.querySelector('.proposal');
     const animate=d.querySelector('.animate-only');
-    form.oninput=()=>{animate.hidden=apply.hidden=true;preview.replaceChildren();out.textContent=''};
+    const refine=d.querySelector('.refine'),engine=form.querySelector('select');
+    let previous;
+    engine.onchange=()=>{refine.hidden=!previous||engine.value!=='remote'};
+    form.oninput=()=>{out.textContent=''};
     form.onsubmit=async e=>{
-      e.preventDefault();animate.hidden=apply.hidden=true;out.textContent='Création en cours…';
+      e.preventDefault();animate.disabled=apply.disabled=true;out.textContent='Création en cours…';
       const body={prompt:form.querySelector('textarea').value,title:page.title,remote:form.querySelector('select').value==='remote'};
+      if(body.remote&&refine.querySelector('input').checked)body.previous=previous;
       form.inert=true;
       try{
         const result=await api('/api/admin/compose',{method:'POST',body});
         const layout=normalizeLayout(result.blocks);
+        previous=layout;
+        refine.hidden=engine.value!=='remote';
+        refine.querySelector('input').checked=false;
+        animate.hidden=true;
         mount(preview,{...page,layout},site,api,{editing:true});
         out.textContent='Vérifiez la proposition. Vous pourrez modifier chaque bloc dans le Studio.';
         const motion=layout.find(b=>b.motion);
@@ -269,7 +278,7 @@ export async function studio({app,site,adminData,api,icon,user,id,kind,contentLi
         apply.hidden=false;
         apply.onclick=()=>{try{insert(layout,'');d.close()}catch(err){out.textContent=err.message}};
       }catch(err){out.textContent=err.message}
-      finally{form.inert=false}
+      finally{form.inert=animate.disabled=apply.disabled=false}
     };
   }
   async function action(a){

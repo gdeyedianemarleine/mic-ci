@@ -29,7 +29,9 @@ export async function dispatch(event,store) {
       if (photo) await store.delete('photos/'+photo);
       return result;
     }
-    if (!snapshot || !['GET','HEAD'].includes(event.httpMethod)) {
+    // La composition ne modifie aucune fiche et peut durer plusieurs secondes.
+    const compose=(event.rawPath||event.path)==='/api/admin/compose';
+    if (!snapshot || (!compose&&!['GET','HEAD'].includes(event.httpMethod))) {
       const condition=snapshot?{onlyIfMatch:snapshot.etag}:{onlyIfNew:true};
       const {modified}=await store.set(key,readFileSync(file),condition);
       if (!modified) {

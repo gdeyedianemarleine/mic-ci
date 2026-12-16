@@ -40,3 +40,33 @@ test('Les données générées passent par le schéma Studio',async()=>{
   assert.deepEqual(plan,normalizeLayout(plan));
   assert.equal(plan.at(-1).motion,'zoom');
 });
+
+test('La passerelle reçoit uniquement la consigne, le titre et la proposition explicitement fournie',async t=>{
+  const {createServer}=await import('node:http');
+  const calls=[];
+  const server=createServer(async(req,res)=>{
+    let body='';
+    for await(const chunk of req)body+=chunk;
+    calls.push({path:req.url,...JSON.parse(body)});
+    const blocks=[{type:'heading',text:'Accueil',motion:'fade'}];
+    res.setHeader('content-type','application/json');
+    res.end(JSON.stringify({choices:[{message:{content:JSON.stringify({blocks})}}]}));
+  });
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  const saved={OPENAI_API_KEY:process.env.OPENAI_API_KEY,OPENAI_BASE_URL:process.env.OPENAI_BASE_URL};
+  t.after(()=>{
+    server.close();
+    for(const [k,v] of Object.entries(saved))if(v===undefined)delete process.env[k];else process.env[k]=v;
+  });
+  process.env.OPENAI_API_KEY='test-local';
+  process.env.OPENAI_BASE_URL='http://127.0.0.1:'+server.address().port+'/v1';
+  const plan=await generatePlan('Une bannière','Accueil',true);
+  assert.equal(calls[0].path,'/v1/chat/completions');
+  assert.equal(calls[0].messages.length,2);
+  assert.equal(calls[0].store,false);
+  await generatePlan('Modifier le titre','Accueil',true,plan);
+  assert.deepEqual(JSON.parse(calls[1].messages[1].content).blocks,plan);
+  await assert.rejects(generatePlan('Modifier','Test',true,[{type:'native'}]));
+  await assert.rejects(generatePlan('Modifier','Test',true,[{type:'button',url:'https://example.org'}]));
+  assert.equal(calls.length,2);
+});

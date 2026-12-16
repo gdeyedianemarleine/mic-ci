@@ -1,3 +1,4 @@
+import OpenAI from 'openai';
 import {normalizeLayout,types} from './public/layout.js';
 
 // Classification locale par similarité TF-IDF de mots et trigrammes.
@@ -70,15 +71,34 @@ export function localPlan(prompt,title){
   }
   return normalizeLayout(plan);
 }
-export async function generatePlan(prompt,title,remote){
+export async function generatePlan(prompt,title,remote,previous){
   if(!remote)return localPlan(prompt,title);
   if(!process.env.OPENAI_API_KEY)throw Error('La clé OpenAI manque sur le serveur. Le mode local reste disponible.');
-  const instructions=`Tu composes une page MIC-CI en français. Renvoie un objet JSON {"blocks":[...]} uniquement. Types permis : ${Object.keys(types).filter(t=>t!=='native').join(', ')}. Chaque bloc porte type. group contient children (liste), heading a text et level h1 à h4, text a text, button a text et url relative, faq a text (question|réponse par ligne), form a text, label, questions (chaîne, libellé|type par ligne, types text tel date number, 8 champs max, nom e-mail objet et message déjà inclus). images est une liste de chemins /assets/education.webp, /assets/solidarite.webp, /assets/sante.webp, /assets/finances.webp ou /assets/theologie.webp. Utilise les collections dynamiques schools, churches, actions, galleries si demandé. Styles optionnels motion (rise zoom fade slide), color et background en hexadécimal 6 chiffres, duration (100 à 5000 ms), delay (0 à 5000 ms), radius, padding, size, columns entiers, mobile objet de styles. Aucun HTML, aucun script, aucune URL externe ni donnée inventée. Maximum 35 blocs. Titre actuel : ${title}.`;
-  const r=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+process.env.OPENAI_API_KEY,'Content-Type':'application/json'},signal:AbortSignal.timeout(21000),body:JSON.stringify({model:process.env.MIC_AI_MODEL||'gpt-4.1-mini',messages:[{role:'system',content:instructions},{role:'user',content:prompt}],response_format:{type:'json_object'},max_completion_tokens:2800,store:false})});
-  if(!r.ok)throw Error('OpenAI indisponible ('+r.status+'). Essayez le mode local.');
-  const result=JSON.parse((await r.json()).choices[0].message.content);
-  const plan=normalizeLayout(result.blocks,v=>/^\/assets\/(education|solidarite|sante|finances|theologie)\.webp$/.test(v)&&v);
+  const instructions=`Tu composes une page MIC-CI en français. Renvoie un objet JSON {"blocks":[...]} uniquement. Types permis : ${Object.keys(types).filter(t=>t!=='native').join(', ')}. Chaque bloc porte type. group contient children (liste), heading a text et level h1 à h4, text a text, button a text et url relative, faq a text (question|réponse par ligne), form a text, label, questions (chaîne, libellé|type par ligne, types text tel date number, 8 champs max, nom e-mail objet et message déjà inclus). images est une liste de chemins /assets/education.webp, /assets/solidarite.webp, /assets/sante.webp, /assets/finances.webp ou /assets/theologie.webp. Utilise les collections dynamiques schools, churches, actions, galleries si demandé. Styles optionnels motion (rise zoom fade slide), color et background en hexadécimal 6 chiffres, duration (100 à 5000 ms), delay (0 à 5000 ms), radius, padding, size, columns entiers, mobile objet de styles. Aucun HTML, aucun script, aucune URL externe ni donnée inventée. Maximum 35 blocs. Si une proposition précédente est fournie, modifie-la en conservant les parties non concernées. Renvoie toujours la composition complète.`;
+  const messages=[{role:'system',content:instructions}];
+  if(previous){
+    const source=JSON.stringify({blocks:validatePlan(previous)});
+    if(source.length>16000)throw Error('Composition invalide. La proposition est trop longue pour une révision.');
+    messages.push({role:'assistant',content:source});
+  }
+  messages.push({role:'user',content:JSON.stringify({title,prompt})});
+  const client=new OpenAI({timeout:35000,maxRetries:0});
+  let answer;
+  try{
+    answer=await client.chat.completions.create({
+      model:process.env.MIC_AI_MODEL||'gpt-4.1-mini',messages,
+      response_format:{type:'json_object'},max_completion_tokens:2800,store:false
+    });
+  }catch(error){
+    throw Error('OpenAI indisponible ('+(error.status||'connexion')+'). Essayez le mode local.');
+  }
+  return validatePlan(JSON.parse(answer.choices[0].message.content).blocks);
+}
+function validatePlan(blocks){
+  let count=0;
+  const plan=normalizeLayout(blocks,v=>/^\/assets\/(education|solidarite|sante|finances|theologie)\.webp$/.test(v)&&v);
   function inspect(b){
+    if(++count>35)throw Error('Composition invalide. Limitez la demande à 35 blocs.');
     if(b.type==='native'||(b.url&&!/^\/(?!\/)|^#/.test(b.url)))throw Error('Lien ou bloc inattendu.');
     b.children?.forEach(inspect);
   }

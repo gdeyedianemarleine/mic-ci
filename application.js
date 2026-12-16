@@ -262,14 +262,14 @@ export function createApplication({directory,store,onPhoto}) {
     const remote=req.body?.remote===true;
     if(remote&&throttled(req,'assistant',10,60000))return fail(res,429,'Réessayez dans une minute.');
     try{
-      const blocks=await generatePlan(prompt,plain(req.body.title),remote);
+      const blocks=await generatePlan(prompt,plain(req.body.title),remote,req.body.previous);
       res.json({blocks});
     } catch(error){
       return fail(res,422,/^(La clé|OpenAI|Composition invalide)/.test(error.message)?error.message:'Composition indisponible. Précisez la demande ou choisissez le mode local.');
     }
   });
   app.get('/api/admin',(_req,res) => {
-    res.json({aiEnabled:Boolean(process.env.OPENAI_API_KEY),settings:settings(),photoLimit,fields,fixedPages,...Object.fromEntries(Object.keys(fields).map(kind=>[kind,list(kind)])),
+    res.json({aiGateway:Boolean(process.env.OPENAI_BASE_URL?.includes('netlify')),aiEnabled:Boolean(process.env.OPENAI_API_KEY),settings:settings(),photoLimit,fields,fixedPages,...Object.fromEntries(Object.keys(fields).map(kind=>[kind,list(kind)])),
       users:db.prepare('SELECT id,name,email,role FROM users ORDER BY id').all(),
       messages:db.prepare('SELECT * FROM messages ORDER BY id DESC').all(),
       media:[

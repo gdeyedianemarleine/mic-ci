@@ -17,6 +17,7 @@
     "csv-parse": "^7.0.3",
     "express": "^5.1.0",
     "multer": "^2.0.2",
+    "openai": "^7.76.0",
     "serverless-http": "^4.0.0"
   },
   "devDependencies": {

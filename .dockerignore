@@ -4,6 +4,7 @@
 !package-lock.json
 !server.js
 !application.js
+!studio-agent.js
 !seed.js
 !directory-csv.js
 !scripts/
