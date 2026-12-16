@@ -7,7 +7,7 @@
 
 [functions]
   node_bundler = "esbuild"
-  included_files = ["public/index.html", "public/assets/**", "!.netlify/**", "!data/**", "!.git/**", "!tests/**", "!.env*", "!**/*.sqlite*", "!**/uploads/**", "!**/.netlify/blobs-serve/**"]
+  included_files = ["public/index.html", "public/assets/**", "!.netlify/**", "!data/**", "!.git/**", "!tests/**", "!.env*", "!**/*.sqlite*", "!uploads/**", "!**/.netlify/blobs-serve/**"]
   external_node_modules = ["express", "multer", "serverless-http", "@netlify/blobs"]
 
 [[headers]]

@@ -1,4 +1,3 @@
-import OpenAI from 'openai';
 import {normalizeLayout,types} from './public/layout.js';
 
 // Classification locale par similarité TF-IDF de mots et trigrammes.
@@ -82,6 +81,7 @@ export async function generatePlan(prompt,title,remote,previous){
     messages.push({role:'assistant',content:source});
   }
   messages.push({role:'user',content:JSON.stringify({title,prompt})});
+  const {default:OpenAI}=await import('openai');
   const client=new OpenAI({timeout:35000,maxRetries:0});
   let answer;
   try{
