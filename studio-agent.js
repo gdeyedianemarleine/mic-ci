@@ -73,7 +73,7 @@ export function localPlan(prompt,title){
 export async function generatePlan(prompt,title,remote,previous){
   if(!remote)return localPlan(prompt,title);
   if(!process.env.OPENAI_API_KEY)throw Error('La clé OpenAI manque sur le serveur. Le mode local reste disponible.');
-  const instructions=`Tu composes une page MIC-CI en français. Renvoie un objet JSON {"blocks":[...]} uniquement. Types permis : ${Object.keys(types).filter(t=>t!=='native').join(', ')}. Chaque bloc porte type. group contient children (liste), heading a text et level h1 à h4, text a text, button a text et url relative, faq a text (question|réponse par ligne), form a text, label, questions (chaîne, libellé|type par ligne, types text tel date number, 8 champs max, nom e-mail objet et message déjà inclus). images est une liste de chemins /assets/education.webp, /assets/solidarite.webp, /assets/sante.webp, /assets/finances.webp ou /assets/theologie.webp. Utilise les collections dynamiques schools, churches, actions, galleries si demandé. Styles optionnels motion (rise zoom fade slide), color et background en hexadécimal 6 chiffres, duration (100 à 5000 ms), delay (0 à 5000 ms), radius, padding, size, columns entiers, mobile objet de styles. Aucun HTML, aucun script, aucune URL externe ni donnée inventée. Maximum 35 blocs. Si une proposition précédente est fournie, modifie-la en conservant les parties non concernées. Renvoie toujours la composition complète.`;
+  const instructions=`Tu composes une page MIC-CI en français. Renvoie un objet JSON {"blocks":[...]} uniquement. Types permis : ${Object.keys(types).filter(t=>t!=='native').join(', ')}. Chaque bloc porte type. group contient children (liste), heading a text et level h1 à h4, text a text, button a text et url relative, faq a text (question|réponse par ligne), form a text, label, questions (chaîne, libellé|type par ligne, types text tel date number, 8 champs max, ne jamais répéter nom, e-mail, objet ni message déjà inclus, exemple "Téléphone|tel"). images est une liste de chemins /assets/education.webp, /assets/solidarite.webp, /assets/sante.webp, /assets/finances.webp ou /assets/theologie.webp. Utilise les collections dynamiques schools, churches, actions, galleries si demandé. Styles optionnels motion (rise zoom fade slide), color et background en hexadécimal 6 chiffres, duration (100 à 5000 ms), delay (0 à 5000 ms), radius, padding, size, columns entiers, mobile objet de styles. Aucun HTML, aucun script, aucune URL externe ni donnée inventée. Maximum 35 blocs. Si une proposition précédente est fournie, modifie-la en conservant les parties non concernées. Renvoie toujours la composition complète.`;
   const messages=[{role:'system',content:instructions}];
   if(previous){
     const source=JSON.stringify({blocks:validatePlan(previous)});
@@ -96,10 +96,22 @@ export async function generatePlan(prompt,title,remote,previous){
 }
 function validatePlan(blocks){
   let count=0;
+  // Les quatre champs obligatoires sont déjà créés par le rendu des formulaires.
   const plan=normalizeLayout(blocks,v=>/^\/assets\/(education|solidarite|sante|finances|theologie)\.webp$/.test(v)&&v);
   function inspect(b){
     if(++count>35)throw Error('Composition invalide. Limitez la demande à 35 blocs.');
     if(b.type==='native'||(b.url&&!/^\/(?!\/)|^#/.test(b.url)))throw Error('Lien ou bloc inattendu.');
+    if(b.type==='form'&&b.questions){
+      const labels=new Set(['nom','nomcomplet','nometprenom','nometprenoms','prenometnom','email','adresseemail','courriel','adresseelectronique','objet','sujet','message']);
+      const extra=b.questions.split('\n').filter(line=>{
+        const label=clean(line.split('|')[0]).replace(/^(votre|ton) /,'').replace(/[^a-z0-9]/g,'');
+        if(labels.has(label))return false;
+        labels.add(label);
+        return true;
+      });
+      if(extra.length)b.questions=extra.join('\n');
+      else delete b.questions;
+    }
     b.children?.forEach(inspect);
   }
   plan.forEach(inspect);

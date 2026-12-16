@@ -48,7 +48,7 @@ test('La passerelle reçoit uniquement la consigne, le titre et la proposition e
     let body='';
     for await(const chunk of req)body+=chunk;
     calls.push({path:req.url,...JSON.parse(body)});
-    const blocks=[{type:'heading',text:'Accueil',motion:'fade'}];
+    const blocks=[{type:'heading',text:'Accueil',motion:'fade'},{type:'form',questions:'Nom|text\nE-mail|text\nTéléphone|tel\nObjet|text\nMessage|text\nTéléphone|tel'}];
     res.setHeader('content-type','application/json');
     res.end(JSON.stringify({choices:[{message:{content:JSON.stringify({blocks})}}]}));
   });
@@ -61,6 +61,7 @@ test('La passerelle reçoit uniquement la consigne, le titre et la proposition e
   process.env.OPENAI_API_KEY='test-local';
   process.env.OPENAI_BASE_URL='http://127.0.0.1:'+server.address().port+'/v1';
   const plan=await generatePlan('Une bannière','Accueil',true);
+  assert.equal(plan[1].questions,'Téléphone|tel');
   assert.equal(calls[0].path,'/v1/chat/completions');
   assert.equal(calls[0].messages.length,2);
   assert.equal(calls[0].store,false);
